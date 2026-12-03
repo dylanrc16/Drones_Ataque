@@ -111,7 +111,7 @@ Servidor → Cliente:
 
 ## Plan
 1. [x] Estructura inicial: paquetes, `.gitignore`, Java 17.
-2. [ ] Paquete `red` desde Zombie Escape: 2 jugadores, chat funcionando (`MainServidor` y `MainCliente`).
+2. [x] Paquete `red` desde Zombie Escape: 2 jugadores, chat funcionando (`MainServidor` y `MainCliente`).
 3. [ ] Consola (`textField` + `textArea`) + Command: `help` y `chat`.
 4. [ ] `GameConfig` + modelo (`Mapa`, `Celda`, `Jugador`, `Partida`).
 5. [ ] Fase de preparación: `place` y `LISTO`.
