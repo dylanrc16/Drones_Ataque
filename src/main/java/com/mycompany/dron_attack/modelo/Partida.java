@@ -1,7 +1,15 @@
 package com.mycompany.dron_attack.modelo;
 
 import com.mycompany.dron_attack.config.GameConfig;
+import com.mycompany.dron_attack.drones.CreadorDrone;
+import com.mycompany.dron_attack.drones.Direccion;
+import com.mycompany.dron_attack.drones.Drone;
+import com.mycompany.dron_attack.drones.LargoAlcance;
+import com.mycompany.dron_attack.drones.RegistroDrones;
 import java.util.ArrayList;
+import java.util.List;
+import java.util.Timer;
+import java.util.TimerTask;
 
 /**
  * El árbitro del juego (vive en el servidor): los 2 jugadores, la fase y el turno.
@@ -19,6 +27,11 @@ public class Partida {
     private final EscuchaPartida escucha;
     private Fase fase = Fase.ESPERANDO;
     private int turno;   // índice en jugadores de quien juega
+
+    //tiempo por turno: cada turno tiene un número; el reloj solo pasa el turno
+    //si cuando se cumple el tiempo sigue siendo el MISMO turno
+    private final Timer reloj = new Timer("reloj-turnos", true);   //daemon: no impide cerrar el programa
+    private int numeroTurno;
 
     //sin escucha: para probar el modelo solo (no avisa nada)
     public Partida() {
@@ -180,7 +193,127 @@ public class Partida {
         return texto;
     }
 
+    // ======== Batalla: send ========
+
+    /**
+     * SEND: lanzar un dron contra la base del rival.
+     * x e y pueden ser null para el MultiShot (no los usa). direccionTexto es opcional.
+     */
+    public synchronized void enviar(Jugador j, String tipo, Integer x, Integer y, String direccionTexto) {
+        //validar
+        if (!validarTurno(j)) return;
+        CreadorDrone creador = RegistroDrones.get(tipo);
+        if (creador == null) {
+            avisar(j, "Dron desconocido: " + tipo + ". Use: " + String.join(", ", RegistroDrones.tipos()) + ".");
+            return;
+        }
+        Drone drone = creador.crearDrone();   //Factory Method: Partida no sabe qué clase concreta es
+        if (!j.puedeEnviar()) {
+            avisar(j, "Sin cuartel activo no puede enviar drones. Solo puede hacer scan o pass.");
+            return;
+        }
+        if (drone instanceof LargoAlcance && !j.tieneTorre()) {
+            avisar(j, "El " + drone.getNombre() + " es de largo alcance: necesita una torre de comunicación activa.");
+            return;
+        }
+        Jugador rival = getRival(j);
+        Mapa mapaRival = rival.getMapa();
+        if (drone.usaObjetivo()) {
+            if (x == null || y == null) {
+                avisar(j, "Uso: send " + tipo + " <x> <y>");
+                return;
+            }
+            if (!mapaRival.dentro(x, y)) {
+                avisar(j, "(" + x + "," + y + ") está fuera del mapa: x e y van de 0 a " + (mapaRival.getTamano() - 1) + ".");
+                return;
+            }
+        }
+        Direccion direccion = null;
+        if (direccionTexto != null && !direccionTexto.isBlank()) {
+            if (!(drone instanceof LargoAlcance)) {
+                avisar(j, "Solo los drones de largo alcance (sniper) usan dirección.");
+                return;
+            }
+            direccion = Direccion.desdeTexto(direccionTexto);
+            if (direccion == null) {
+                avisar(j, "Dirección inválida: " + direccionTexto + ". Use: arriba, abajo, izquierda o derecha.");
+                return;
+            }
+        }
+        if (drone.getCosto() > j.getEnergia()) {
+            avisar(j, "No le alcanza la energía: " + drone.getNombre() + " cuesta " + drone.getCosto()
+                    + " y tiene " + j.getEnergia() + ".");
+            return;
+        }
+
+        //actuar
+        j.gastar(drone.getCosto());
+        if (drone instanceof LargoAlcance) {
+            ((LargoAlcance) drone).setDireccion(direccion);
+        }
+        int ox = x == null ? 0 : x;
+        int oy = y == null ? 0 : y;
+        List<Coordenada> celdas = drone.getCeldasAfectadas(ox, oy, mapaRival);
+        String destruidas = "";
+        for (Coordenada c : celdas) {
+            ResultadoImpacto resultado = mapaRival.recibirImpacto(c.getX(), c.getY());
+            j.revelar(c.getX(), c.getY());   //toda celda atacada se revela para el atacante
+            if (resultado == ResultadoImpacto.DESTRUIDA) {
+                j.sumarImpacto();
+                String estructura = mapaRival.getCelda(c.getX(), c.getY()).getTipo().getComando();
+                destruidas += (destruidas.isEmpty() ? "" : ", ") + estructura + " " + c;
+                evento(j, "ESTRUCTURA_DESTRUIDA", "¡Destruiste una estructura del rival: " + estructura + " en " + c + "!");
+                evento(rival, "ESTRUCTURA_PERDIDA", "Perdiste tu " + estructura + " en " + c + ".");
+            }
+        }
+
+        //notificar
+        String donde = drone.usaObjetivo() ? " en (" + x + "," + y + ")" : "";
+        String detalle = drone.getDetalle().isEmpty() ? "" : " [" + drone.getDetalle() + "]";
+        String texto = drone.getNombre() + donde + detalle + ": impactó " + celdas.size() + " celda(s) " + lista(celdas) + ". ";
+        texto += destruidas.isEmpty() ? "No destruyó nada." : "Destruyó: " + destruidas + ".";
+        texto += " Energía: " + j.getEnergia() + ".";
+        avisar(j, texto);
+        evento(rival, "ATACADO", "Te atacaron con " + drone.getNombre() + " en " + lista(celdas) + ".");
+        if (j.getEnergia() < RegistroDrones.costoMinimo()) {
+            avisar(j, "Ya no le alcanza para ningún dron: puede hacer scan o pass.");
+        }
+    }
+
+    //"(1,2) (3,4)"
+    private String lista(List<Coordenada> celdas) {
+        String texto = "";
+        for (Coordenada c : celdas) {
+            texto += (texto.isEmpty() ? "" : " ") + c;
+        }
+        return texto;
+    }
+
+    //true si j puede actuar ahora (batalla y su turno); si no, le dice por qué
+    private boolean validarTurno(Jugador j) {
+        if (fase == Fase.TERMINADA) {
+            avisar(j, "La partida terminó.");
+            return false;
+        }
+        if (fase != Fase.BATALLA) {
+            avisar(j, "La batalla todavía no empieza.");
+            return false;
+        }
+        if (!esSuTurno(j)) {
+            avisar(j, "No es su turno. Espere a " + getJugadorEnTurno().getNombre() + ".");
+            return false;
+        }
+        return true;
+    }
+
     // ======== Turnos ========
+
+    //PASS: termina su turno
+    public synchronized void pasar(Jugador j) {
+        if (!validarTurno(j)) return;
+        avisar(j, "Pasó el turno.");
+        cambiarTurno();
+    }
 
     //empieza el primero que se conectó
     synchronized void iniciarBatalla() {
@@ -188,15 +321,45 @@ public class Partida {
         turno = 0;
         Jugador primero = jugadores.get(0);
         Jugador segundo = jugadores.get(1);
-        evento(primero, "TURNO", "¡Empieza la batalla! Es tu turno. Energía: " + primero.getEnergia());
+        evento(primero, "TURNO", "¡Empieza la batalla! Es tu turno (" + segundos() + " s). Energía: " + primero.getEnergia());
         evento(segundo, "TURNO", "¡Empieza la batalla! Turno de " + primero.getNombre() + ".");
+        programarReloj();
     }
 
-    //pasa el turno al rival y le recarga la energía
+    //pasa el turno al rival, le recarga la energía y le avisa a los dos
     public synchronized void cambiarTurno() {
         if (fase != Fase.BATALLA) return;
         turno = (turno + 1) % jugadores.size();
-        jugadores.get(turno).recargar();
+        Jugador nuevo = jugadores.get(turno);
+        nuevo.recargar();
+        evento(nuevo, "TURNO", "Es tu turno (" + segundos() + " s). Energía: " + nuevo.getEnergia());
+        Jugador otro = getRival(nuevo);
+        if (otro != null) {
+            evento(otro, "TURNO", "Turno de " + nuevo.getNombre() + ".");
+        }
+        programarReloj();
+    }
+
+    private int segundos() {
+        return GameConfig.getInstance().getSegundosPorTurno();
+    }
+
+    //programa el pase automático de ESTE turno
+    private void programarReloj() {
+        final int esteTurno = ++numeroTurno;
+        reloj.schedule(new TimerTask() {
+            @Override
+            public void run() {
+                tiempoAgotado(esteTurno);
+            }
+        }, segundos() * 1000L);
+    }
+
+    //lo llama el reloj (desde su propio hilo, por eso es synchronized)
+    private synchronized void tiempoAgotado(int turnoDelReloj) {
+        if (fase != Fase.BATALLA || turnoDelReloj != numeroTurno) return;   //ese turno ya había terminado
+        avisar(jugadores.get(turno), "Se acabó su tiempo.");
+        cambiarTurno();
     }
 
     // ======== Avisos (si no hay escucha, no se avisa nada) ========

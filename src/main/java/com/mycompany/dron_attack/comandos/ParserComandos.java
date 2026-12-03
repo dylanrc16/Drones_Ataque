@@ -1,5 +1,10 @@
 package com.mycompany.dron_attack.comandos;
 
+import com.mycompany.dron_attack.drones.CreadorDrone;
+import com.mycompany.dron_attack.drones.Direccion;
+import com.mycompany.dron_attack.drones.Drone;
+import com.mycompany.dron_attack.drones.LargoAlcance;
+import com.mycompany.dron_attack.drones.RegistroDrones;
 import com.mycompany.dron_attack.red.cliente.Cliente;
 
 /**
@@ -43,6 +48,10 @@ public class ParserComandos {
                 return parsearPlace(resto);
             case "listo":
                 return conectado() ? new ComandoListo(cliente) : null;
+            case "send":
+                return parsearSend(resto);
+            case "pass":
+                return conectado() ? new ComandoPass(cliente) : null;
             default:
                 salida.escribir("Comando desconocido: " + nombre + ". Escriba help para ver los comandos.");
                 return null;
@@ -104,5 +113,53 @@ public class ParserComandos {
         }
         if (!conectado()) return null;
         return new ComandoPlace(cliente, d[0].toLowerCase(), x, y);
+    }
+
+    //send <tipo> <x> <y> [direccion]   o   send multishot
+    private Comando parsearSend(String resto) {
+        String[] d = datos(resto);
+        String uso = "Uso: send <tipo> <x> <y> [direccion]   (ejemplos: send bomb 3 4 | send sniper 0 5 derecha | send multishot)";
+        if (d.length == 0) {
+            salida.escribir(uso);
+            return null;
+        }
+        String tipo = d[0].toLowerCase();
+        CreadorDrone creador = RegistroDrones.get(tipo);
+        if (creador == null) {
+            salida.escribir("Dron desconocido: " + tipo + ". Use: " + String.join(", ", RegistroDrones.tipos()) + ".");
+            return null;
+        }
+        Drone drone = creador.crearDrone();   //solo para saber si usa x y, y si es de largo alcance
+        Integer x = null;
+        Integer y = null;
+        String direccion = null;
+        if (drone.usaObjetivo()) {
+            if (d.length < 3 || d.length > 4) {
+                salida.escribir(uso);
+                return null;
+            }
+            x = entero(d[1]);
+            y = entero(d[2]);
+            if (x == null || y == null) {
+                salida.escribir(uso);
+                return null;
+            }
+            if (d.length == 4) {
+                if (!(drone instanceof LargoAlcance)) {
+                    salida.escribir("Solo el sniper usa dirección.");
+                    return null;
+                }
+                if (Direccion.desdeTexto(d[3]) == null) {
+                    salida.escribir("Dirección inválida: " + d[3] + ". Use: arriba, abajo, izquierda o derecha.");
+                    return null;
+                }
+                direccion = d[3].toLowerCase();
+            }
+        } else if (d.length != 1) {
+            salida.escribir("El " + tipo + " elige sus celdas al azar: escriba solo send " + tipo);
+            return null;
+        }
+        if (!conectado()) return null;
+        return new ComandoSend(cliente, tipo, x, y, direccion);
     }
 }

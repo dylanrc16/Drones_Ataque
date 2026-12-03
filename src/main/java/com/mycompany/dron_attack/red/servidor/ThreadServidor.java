@@ -107,6 +107,10 @@ public class ThreadServidor extends Thread {
             colocar(msg);
         } else if (msg.tipo.equals("LISTO")) {
             chatServer.getPartida().listo(jugador);
+        } else if (msg.tipo.equals("SEND")) {
+            enviarDron(msg);
+        } else if (msg.tipo.equals("PASS")) {
+            chatServer.getPartida().pasar(jugador);
         } else {
             avisar("Comando desconocido para el servidor: " + msg.tipo);
         }
@@ -191,6 +195,20 @@ public class ThreadServidor extends Thread {
         chat.parametros[0] = texto;
         chatServer.enviarA(rival, chat);
         chatServer.log("(chat) " + nombre + ": " + texto);
+    }
+
+    //SEND tipo x y [direccion]: x e y pueden faltar (multishot), pero si vienen tienen que ser números
+    private void enviarDron(Mensaje msg) {
+        String tipo = param(msg, 0);
+        String textoX = param(msg, 1);
+        String textoY = param(msg, 2);
+        Integer x = entero(textoX);
+        Integer y = entero(textoY);
+        if (vacio(tipo) || (textoX != null && x == null) || (textoY != null && y == null)) {
+            avisar("Uso: send <tipo> <x> <y> [direccion]   (x e y son números)");
+            return;
+        }
+        chatServer.getPartida().enviar(jugador, tipo, x, y, param(msg, 3));
     }
 
     //RECHAZO: el cliente muestra el motivo; aquí se termina el hilo y se cierra el socket

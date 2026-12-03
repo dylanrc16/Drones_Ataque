@@ -87,6 +87,8 @@ Servidor → Cliente:
   - `enum TipoEstructura { CUARTEL, RADAR, TORRE, DEPOSITO }`.
 - `drones`:
   - `Drone` abstracto con `getCosto()` y `getCeldasAfectadas(x, y, mapa)`, más sus 4 subclases.
+  - Interfaz `LargoAlcance` (`getAlcance()`, `setDireccion()`), que implementa `SniperDrone`: Partida
+    exige torre con `drone instanceof LargoAlcance` (decisión de Dylan: interfaz, no un `boolean`).
   - Factory Method real: `CreadorDrone` abstracto con `crearDrone()` y un creador concreto por
     tipo, registrados en un `Map<String, CreadorDrone>`. NO usar un `switch` (eso es Simple Factory).
 - `comandos` (cliente): interfaz `Comando` con `ejecutar()`, una clase por comando y
@@ -107,6 +109,11 @@ Servidor → Cliente:
   costo de energía de los drones.
 - `move droneId x y` aparece en Command, pero no se define cómo funciona. Supuesto: queda fuera.
 - La torre es necesaria para "drones de largo alcance". Supuesto: solo para el Sniper.
+- Sniper: parte de (x,y) y avanza hasta 6 celdas en la dirección; golpea la PRIMERA estructura
+  activa que encuentra (si no hay, la última celda). Si falla (20 %), se desvía a una vecina al azar.
+- Niebla: toda celda atacada se revela para el atacante. El MultiShot "elimina niebla" porque
+  ataca 3 celdas al azar (sin impactar) y las revela; no tiene un efecto aparte.
+- Tiempo por turno (`segundosPorTurno`): al agotarse, el turno pasa solo.
 - ¿Los mapas se dibujan como cuadrícula gráfica o como texto? Pendiente.
 - ¿Cuánto mide cada estructura? Supuesto: 1 celda. Tope de estructuras por jugador: `maxEstructuras` (8).
 - Coordenadas: `x` = columna, `y` = fila, empezando en 0.
@@ -118,7 +125,7 @@ Servidor → Cliente:
 3. [x] Consola (`textField` + `textArea`) + Command: `help` y `chat`.
 4. [x] `GameConfig` + modelo (`Mapa`, `Celda`, `Jugador`, `Partida`).
 5. [x] Fase de preparación: `place` y `LISTO`.
-6. [ ] Drones con Factory Method + turnos y energía.
+6. [x] Drones con Factory Method + turnos y energía.
 7. [ ] `scan` + niebla de guerra (`VistaJugador` por jugador).
 8. [ ] Observer: paneles y notificaciones.
 9. [ ] Efectos de las estructuras, fin del juego y `surrender`.

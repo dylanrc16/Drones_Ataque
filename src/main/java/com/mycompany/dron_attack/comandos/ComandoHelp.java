@@ -1,5 +1,7 @@
 package com.mycompany.dron_attack.comandos;
 
+import com.mycompany.dron_attack.config.GameConfig;
+
 /**
  * help: muestra los comandos disponibles. Se resuelve en el cliente (no viaja al servidor).
  * Cada vez que se agrega un comando nuevo, se agrega su línea aquí.
@@ -15,13 +17,21 @@ public class ComandoHelp implements Comando {
 
     @Override
     public void ejecutar() {
-        salida.escribir("Comandos disponibles:");
-        salida.escribir("  connect <ip> <nombre>    conectarse al servidor (ip: localhost si es esta PC)");
-        salida.escribir("  place <tipo> <x> <y>     colocar una estructura (antes de la batalla)");
-        salida.escribir("                           tipos: cuartel, radar, torre, deposito");
-        salida.escribir("                           x = columna, y = fila, empiezan en 0");
-        salida.escribir("  listo                    terminó de colocar (necesita una de cada tipo)");
-        salida.escribir("  chat <texto>             mandar un mensaje al rival (funciona aunque no sea tu turno)");
-        salida.escribir("  help                     mostrar esta ayuda");
+        GameConfig c = GameConfig.getInstance();
+        salida.escribir("Comandos disponibles (x = columna, y = fila, empiezan en 0):");
+        salida.escribir("  connect <ip> <nombre>      conectarse al servidor (ip: localhost si es esta PC)");
+        salida.escribir("  -- preparación --");
+        salida.escribir("  place <tipo> <x> <y>       colocar una estructura: cuartel, radar, torre, deposito");
+        salida.escribir("  listo                      terminó de colocar (necesita una de cada tipo)");
+        salida.escribir("  -- batalla (en su turno) --");
+        salida.escribir("  send bomb <x> <y>          " + c.getCostoBomb() + " de energía, 1 celda");
+        salida.escribir("  send explosive <x> <y>     " + c.getCostoExplosive() + ", área de 3x3 centrada en (x,y)");
+        salida.escribir("  send sniper <x> <y> [dir]  " + c.getCostoSniper() + ", avanza hasta " + c.getAlcanceSniper()
+                + " celdas (dir: arriba, abajo, izquierda, derecha; si no, al azar); necesita torre");
+        salida.escribir("  send multishot             " + c.getCostoMultiShot() + ", 3 celdas al azar");
+        salida.escribir("  pass                       terminar el turno");
+        salida.escribir("  -- siempre --");
+        salida.escribir("  chat <texto>               mandar un mensaje al rival (aunque no sea su turno)");
+        salida.escribir("  help                       mostrar esta ayuda");
     }
 }
