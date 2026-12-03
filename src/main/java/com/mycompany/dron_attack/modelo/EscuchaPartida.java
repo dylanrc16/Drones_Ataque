@@ -13,4 +13,7 @@ public interface EscuchaPartida {
 
     // algo que le pasó a ese jugador (mensaje EVENTO): TURNO, ATACADO, ...
     void evento(Jugador jugador, String tipo, String texto);
+
+    // algo cambió en la partida: hay que mandarle a cada jugador su VistaJugador nueva
+    void estadoCambio();
 }

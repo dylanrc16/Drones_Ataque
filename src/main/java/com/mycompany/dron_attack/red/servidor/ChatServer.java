@@ -93,6 +93,7 @@ public class ChatServer implements EscuchaPartida {
         String motivo = partida.agregarJugador(jugador);
         if (motivo == null) {
             ts.setJugador(jugador);
+            partida.notificarEstado();   //ahora sí se le puede mandar su primera vista
         }
         return motivo;
     }
@@ -148,6 +149,18 @@ public class ChatServer implements EscuchaPartida {
     public void avisar(Jugador jugador, String texto) {
         ThreadServidor ts = buscar(jugador);
         if (ts != null) ts.avisar(texto);
+    }
+
+    //a cada jugador conectado se le manda SU vista (nunca la misma para los dos)
+    @Override
+    public void estadoCambio() {
+        for (Jugador j : partida.getJugadores()) {
+            ThreadServidor ts = buscar(j);
+            if (ts == null) continue;
+            Mensaje msg = new Mensaje("ESTADO", 0);
+            msg.objeto = partida.vistaPara(j);
+            ts.ponerEstado(msg);   //si la anterior no había salido, el cartero manda solo esta
+        }
     }
 
     @Override

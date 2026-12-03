@@ -6,6 +6,8 @@ import com.mycompany.dron_attack.drones.Drone;
 import com.mycompany.dron_attack.drones.LargoAlcance;
 import com.mycompany.dron_attack.drones.RegistroDrones;
 import com.mycompany.dron_attack.red.cliente.Cliente;
+import com.mycompany.dron_attack.red.models.VistaJugador;
+import java.util.function.Supplier;
 
 /**
  * Convierte el texto que escribe el jugador en un Comando.
@@ -22,10 +24,12 @@ import com.mycompany.dron_attack.red.cliente.Cliente;
 public class ParserComandos {
     private final Cliente cliente;
     private final Salida salida;
+    private final Supplier<VistaJugador> estado;   //la última vista que llegó (para status)
 
-    public ParserComandos(Cliente cliente, Salida salida) {
+    public ParserComandos(Cliente cliente, Salida salida, Supplier<VistaJugador> estado) {
         this.cliente = cliente;
         this.salida = salida;
+        this.estado = estado;
     }
 
     public Comando parsear(String linea) {
@@ -52,6 +56,10 @@ public class ParserComandos {
                 return parsearSend(resto);
             case "pass":
                 return conectado() ? new ComandoPass(cliente) : null;
+            case "scan":
+                return parsearScan(resto);
+            case "status":
+                return new ComandoStatus(estado, salida);
             default:
                 salida.escribir("Comando desconocido: " + nombre + ". Escriba help para ver los comandos.");
                 return null;
@@ -113,6 +121,18 @@ public class ParserComandos {
         }
         if (!conectado()) return null;
         return new ComandoPlace(cliente, d[0].toLowerCase(), x, y);
+    }
+
+    private Comando parsearScan(String resto) {
+        String[] d = datos(resto);
+        Integer x = d.length == 2 ? entero(d[0]) : null;
+        Integer y = d.length == 2 ? entero(d[1]) : null;
+        if (x == null || y == null) {
+            salida.escribir("Uso: scan <x> <y>   (centro del área de 3x3, ejemplo: scan 5 5)");
+            return null;
+        }
+        if (!conectado()) return null;
+        return new ComandoScan(cliente, x, y);
     }
 
     //send <tipo> <x> <y> [direccion]   o   send multishot

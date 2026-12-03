@@ -6,7 +6,9 @@ import com.mycompany.dron_attack.drones.Direccion;
 import com.mycompany.dron_attack.drones.Drone;
 import com.mycompany.dron_attack.drones.LargoAlcance;
 import com.mycompany.dron_attack.drones.RegistroDrones;
+import com.mycompany.dron_attack.red.models.VistaJugador;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Timer;
 import java.util.TimerTask;
@@ -72,6 +74,7 @@ public class Partida {
         if (jugadores.size() == MAX_JUGADORES) {
             fase = Fase.PREPARACION;
         }
+        estadoCambio();   //el rival ya ve el nombre del nuevo (al nuevo se le manda al terminar de registrarse)
         return null;
     }
 
@@ -84,6 +87,7 @@ public class Partida {
         } else if (fase == Fase.PREPARACION) {
             fase = Fase.ESPERANDO;
         }
+        estadoCambio();
     }
 
     //el otro jugador (null si todavía no hay)
@@ -152,6 +156,7 @@ public class Partida {
             texto += "Faltan: " + faltantes(j) + ".";
         }
         avisar(j, texto);
+        estadoCambio();
     }
 
     //LISTO: terminó de colocar. Cuando los dos están listos, empieza la batalla
@@ -180,6 +185,7 @@ public class Partida {
         if (jugadores.size() == MAX_JUGADORES && rival.isListo()) {
             iniciarBatalla();
         }
+        estadoCambio();
     }
 
     //las estructuras que le faltan, por ejemplo "torre, deposito"
@@ -278,6 +284,51 @@ public class Partida {
         if (j.getEnergia() < RegistroDrones.costoMinimo()) {
             avisar(j, "Ya no le alcanza para ningún dron: puede hacer scan o pass.");
         }
+        estadoCambio();
+    }
+
+    // ======== Batalla: scan ========
+
+    //SCAN: revela el área de 3x3 centrada en (x, y) del mapa del rival. No termina el turno
+    public synchronized void escanear(Jugador j, int x, int y) {
+        //validar
+        if (!validarTurno(j)) return;
+        if (!j.puedeEscanear()) {
+            avisar(j, "Sin radar activo no puede escanear.");
+            return;
+        }
+        Mapa mapaRival = getRival(j).getMapa();
+        if (!mapaRival.dentro(x, y)) {
+            avisar(j, "(" + x + "," + y + ") está fuera del mapa: x e y van de 0 a " + (mapaRival.getTamano() - 1) + ".");
+            return;
+        }
+        int costo = GameConfig.getInstance().getCostoScan();
+        if (costo > j.getEnergia()) {
+            avisar(j, "No le alcanza la energía: el scan cuesta " + costo + " y tiene " + j.getEnergia() + ".");
+            return;
+        }
+        //actuar
+        j.gastar(costo);
+        int reveladas = 0;
+        String encontradas = "";
+        for (int cy = y - 1; cy <= y + 1; cy++) {
+            for (int cx = x - 1; cx <= x + 1; cx++) {
+                if (!mapaRival.dentro(cx, cy)) continue;
+                j.revelar(cx, cy);
+                reveladas++;
+                Celda celda = mapaRival.getCelda(cx, cy);
+                if (celda.tieneEstructuraActiva()) {
+                    encontradas += (encontradas.isEmpty() ? "" : ", ") + celda.getTipo().getComando() + " (" + cx + "," + cy + ")";
+                }
+            }
+        }
+        //notificar (el rival no se entera: escanear es espiar)
+        avisar(j, "Scan en (" + x + "," + y + "): " + reveladas + " celdas reveladas. "
+                + (encontradas.isEmpty() ? "No se detectaron estructuras. " : "") + "Energía: " + j.getEnergia() + ".");
+        if (!encontradas.isEmpty()) {
+            evento(j, "RADAR_DETECTA", "Tu radar detectó: " + encontradas + ".");
+        }
+        estadoCambio();
     }
 
     //"(1,2) (3,4)"
@@ -338,6 +389,7 @@ public class Partida {
             evento(otro, "TURNO", "Turno de " + nuevo.getNombre() + ".");
         }
         programarReloj();
+        estadoCambio();
     }
 
     private int segundos() {
@@ -362,7 +414,57 @@ public class Partida {
         cambiarTurno();
     }
 
+    // ======== Niebla de guerra: la vista de cada jugador ========
+
+    /**
+     * Lo que ve ESE jugador: su base completa y, del rival, solo las celdas que
+     * él tiene reveladas (atacadas o escaneadas). Todo lo demás va como '?'.
+     */
+    public synchronized VistaJugador vistaPara(Jugador j) {
+        Jugador rival = getRival(j);
+        Jugador enTurno = getJugadorEnTurno();
+        Mapa propio = j.getMapa();
+        int n = propio.getTamano();
+
+        char[][] mapaPropio = new char[n][n];
+        char[][] mapaEnemigo = new char[n][n];
+        for (int y = 0; y < n; y++) {
+            for (int x = 0; x < n; x++) {
+                mapaPropio[y][x] = simbolo(propio.getCelda(x, y));
+                if (rival != null && j.isRevelado(x, y)) {
+                    mapaEnemigo[y][x] = simbolo(rival.getMapa().getCelda(x, y));
+                } else {
+                    mapaEnemigo[y][x] = VistaJugador.OCULTA;
+                }
+            }
+        }
+        LinkedHashMap<String, Integer> activas = new LinkedHashMap<>();
+        for (TipoEstructura t : TipoEstructura.values()) {
+            activas.put(t.getComando(), propio.contarActivas(t));
+        }
+        return new VistaJugador(j.getNombre(), rival == null ? null : rival.getNombre(), fase.name(),
+                enTurno == null ? null : enTurno.getNombre(), enTurno == j, j.getEnergia(), j.isListo(),
+                segundos(), activas, j.getImpactos(), j.contarReveladas(), mapaPropio, mapaEnemigo);
+    }
+
+    //cómo se dibuja una celda que se puede ver
+    private char simbolo(Celda c) {
+        if (c.isDestruida()) return VistaJugador.DESTRUIDA;
+        if (c.getTipo() != null) return c.getTipo().getLetra();
+        if (c.isImpactada()) return VistaJugador.AGUA;
+        return VistaJugador.VACIA;
+    }
+
+    //lo llama el servidor cuando un jugador termina de registrarse, para mandarle su primera vista
+    public synchronized void notificarEstado() {
+        estadoCambio();
+    }
+
     // ======== Avisos (si no hay escucha, no se avisa nada) ========
+
+    private void estadoCambio() {
+        if (escucha != null) escucha.estadoCambio();
+    }
 
     private void avisar(Jugador j, String texto) {
         if (escucha != null) escucha.avisar(j, texto);

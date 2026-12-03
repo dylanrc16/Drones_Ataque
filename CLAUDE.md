@@ -114,6 +114,8 @@ Servidor → Cliente:
 - Niebla: toda celda atacada se revela para el atacante. El MultiShot "elimina niebla" porque
   ataca 3 celdas al azar (sin impactar) y las revela; no tiene un efecto aparte.
 - Tiempo por turno (`segundosPorTurno`): al agotarse, el turno pasa solo.
+- Scan: el rival no se entera; no termina el turno. Lo revelado se ve con su estado actual
+  (si escaneaste una torre y luego la destruyes, aparece `X`).
 - ¿Los mapas se dibujan como cuadrícula gráfica o como texto? Pendiente.
 - ¿Cuánto mide cada estructura? Supuesto: 1 celda. Tope de estructuras por jugador: `maxEstructuras` (8).
 - Coordenadas: `x` = columna, `y` = fila, empezando en 0.
@@ -126,7 +128,7 @@ Servidor → Cliente:
 4. [x] `GameConfig` + modelo (`Mapa`, `Celda`, `Jugador`, `Partida`).
 5. [x] Fase de preparación: `place` y `LISTO`.
 6. [x] Drones con Factory Method + turnos y energía.
-7. [ ] `scan` + niebla de guerra (`VistaJugador` por jugador).
+7. [x] `scan` + niebla de guerra (`VistaJugador` por jugador).
 8. [ ] Observer: paneles y notificaciones.
 9. [ ] Efectos de las estructuras, fin del juego y `surrender`.
 10. [ ] Pruebas en 2 computadoras + diagrama de clases final.

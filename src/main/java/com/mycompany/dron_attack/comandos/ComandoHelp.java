@@ -29,9 +29,11 @@ public class ComandoHelp implements Comando {
         salida.escribir("  send sniper <x> <y> [dir]  " + c.getCostoSniper() + ", avanza hasta " + c.getAlcanceSniper()
                 + " celdas (dir: arriba, abajo, izquierda, derecha; si no, al azar); necesita torre");
         salida.escribir("  send multishot             " + c.getCostoMultiShot() + ", 3 celdas al azar");
+        salida.escribir("  scan <x> <y>               " + c.getCostoScan() + ", revela el área de 3x3 centrada en (x,y); necesita radar");
         salida.escribir("  pass                       terminar el turno");
         salida.escribir("  -- siempre --");
         salida.escribir("  chat <texto>               mandar un mensaje al rival (aunque no sea su turno)");
+        salida.escribir("  status                     ver energía, turno, estructuras y los dos mapas");
         salida.escribir("  help                       mostrar esta ayuda");
     }
 }

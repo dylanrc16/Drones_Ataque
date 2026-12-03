@@ -1,13 +1,14 @@
 package com.mycompany.dron_attack.red.cliente;
 
 import com.mycompany.dron_attack.red.models.Mensaje;
+import com.mycompany.dron_attack.red.models.VistaJugador;
 import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.net.Socket;
 
 /**
  * Hilo que escucha al servidor y le pasa lo que llega a la EscuchaCliente.
- * ESTADO, EVENTO y FIN se agregan cuando exista el juego (pasos 4 en adelante).
+ * FIN se agrega en el paso 9.
  *
  * Basado en el ThreadCliente de Zombie Escape.
  *
@@ -32,7 +33,10 @@ public class ThreadCliente extends Thread {
                 EscuchaCliente escucha = cliente.getEscucha();
                 if (escucha == null || msg == null || msg.tipo == null) continue;
 
-                if (msg.tipo.equals("CHAT")) {
+                if (msg.tipo.equals("ESTADO")) {
+                    //la vista nueva de la partida (distinta para cada jugador)
+                    escucha.mostrarEstado((VistaJugador) msg.objeto);
+                } else if (msg.tipo.equals("CHAT")) {
                     //lo escribió el rival
                     escucha.mostrarMensaje("[Enemigo]: " + msg.parametros[0]);
                 } else if (msg.tipo.equals("INFO")) {

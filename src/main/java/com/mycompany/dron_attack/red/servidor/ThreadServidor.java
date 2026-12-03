@@ -109,6 +109,8 @@ public class ThreadServidor extends Thread {
             chatServer.getPartida().listo(jugador);
         } else if (msg.tipo.equals("SEND")) {
             enviarDron(msg);
+        } else if (msg.tipo.equals("SCAN")) {
+            escanear(msg);
         } else if (msg.tipo.equals("PASS")) {
             chatServer.getPartida().pasar(jugador);
         } else {
@@ -209,6 +211,17 @@ public class ThreadServidor extends Thread {
             return;
         }
         chatServer.getPartida().enviar(jugador, tipo, x, y, param(msg, 3));
+    }
+
+    //SCAN x y
+    private void escanear(Mensaje msg) {
+        Integer x = entero(param(msg, 0));
+        Integer y = entero(param(msg, 1));
+        if (x == null || y == null) {
+            avisar("Uso: scan <x> <y>   (x e y son números)");
+            return;
+        }
+        chatServer.getPartida().escanear(jugador, x, y);
     }
 
     //RECHAZO: el cliente muestra el motivo; aquí se termina el hilo y se cierra el socket

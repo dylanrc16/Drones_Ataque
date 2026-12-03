@@ -5,6 +5,7 @@ import com.mycompany.dron_attack.comandos.ParserComandos;
 import com.mycompany.dron_attack.comandos.Salida;
 import com.mycompany.dron_attack.red.cliente.Cliente;
 import com.mycompany.dron_attack.red.cliente.EscuchaCliente;
+import com.mycompany.dron_attack.red.models.VistaJugador;
 import java.awt.BorderLayout;
 import java.awt.Font;
 import java.awt.event.WindowAdapter;
@@ -33,11 +34,13 @@ public class VentanaJuego extends JFrame implements Salida, EscuchaCliente {
     private final JTextField campoEntrada = new JTextField();
     private final Cliente cliente;
     private final ParserComandos parser;
+    private final EstadoCliente estado = new EstadoCliente();
 
     public VentanaJuego(Cliente cliente) {
         super("Drone Attack");
         this.cliente = cliente;
-        this.parser = new ParserComandos(cliente, this);
+        //estado::getVista = "cuando el parser pida la vista, llamar estado.getVista()"
+        this.parser = new ParserComandos(cliente, this, estado::getVista);
         cliente.setEscucha(this);
         construir();
     }
@@ -109,6 +112,12 @@ public class VentanaJuego extends JFrame implements Salida, EscuchaCliente {
     @Override
     public void mostrarMensaje(String texto) {
         escribir(texto);
+    }
+
+    //llega desde el hilo del socket: se guarda en el hilo de Swing
+    @Override
+    public void mostrarEstado(VistaJugador vista) {
+        SwingUtilities.invokeLater(() -> estado.setVista(vista));
     }
 
     @Override
