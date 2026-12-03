@@ -46,6 +46,7 @@ public class ThreadCliente extends Thread {
             } catch (IOException ex) {
                 if (!isRunning) break;   //ya se había terminado (por ejemplo, después de un RECHAZO)
                 isRunning = false;
+                cliente.cerrar();   //así isConectado() da false y se puede volver a usar connect
                 EscuchaCliente escucha = cliente.getEscucha();
                 if (escucha != null) escucha.mostrarMensaje("[Servidor] Se perdió la conexión");
             } catch (ClassNotFoundException ex) {

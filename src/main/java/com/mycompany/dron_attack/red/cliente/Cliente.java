@@ -39,6 +39,11 @@ public class Cliente {
         this.escucha = escucha;
     }
 
+    //true si hay un socket abierto con el servidor
+    public boolean isConectado() {
+        return socket != null && socket.isConnected() && !socket.isClosed();
+    }
+
     //devuelve false si no se pudo conectar (servidor apagado, IP mala...)
     public boolean conectarCliente(String ip, String nombre) {
         try {
