@@ -116,7 +116,8 @@ Servidor → Cliente:
 - Tiempo por turno (`segundosPorTurno`): al agotarse, el turno pasa solo.
 - Scan: el rival no se entera; no termina el turno. Lo revelado se ve con su estado actual
   (si escaneaste una torre y luego la destruyes, aparece `X`).
-- ¿Los mapas se dibujan como cuadrícula gráfica o como texto? Pendiente.
+- Mapas: decidido (Dylan) como cuadrícula gráfica (`PanelMapa`, un `JLabel` de color por celda).
+  `status` también los muestra en texto en la consola.
 - ¿Cuánto mide cada estructura? Supuesto: 1 celda. Tope de estructuras por jugador: `maxEstructuras` (8).
 - Coordenadas: `x` = columna, `y` = fila, empezando en 0.
 - Energía: se acumula entre turnos (+`energiaPorTurno`) hasta `energiaMaxima`. Inicial 40, +30, tope 60.
@@ -129,8 +130,11 @@ Servidor → Cliente:
 5. [x] Fase de preparación: `place` y `LISTO`.
 6. [x] Drones con Factory Method + turnos y energía.
 7. [x] `scan` + niebla de guerra (`VistaJugador` por jugador).
-8. [ ] Observer: paneles y notificaciones.
+8. [x] Observer: paneles y notificaciones.
 9. [ ] Efectos de las estructuras, fin del juego y `surrender`.
 10. [ ] Pruebas en 2 computadoras + diagrama de clases final.
+
+- Después: Dylan quiere mejorar la interfaz gráfica (más allá de los paneles del paso 8).
+  Todo se sigue controlando por comandos.
 
 Actualizar este plan (marcar `[x]`) en el mismo commit en que se termina cada paso.

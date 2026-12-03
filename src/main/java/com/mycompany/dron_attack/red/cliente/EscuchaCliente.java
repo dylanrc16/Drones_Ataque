@@ -11,5 +11,6 @@ import com.mycompany.dron_attack.red.models.VistaJugador;
 public interface EscuchaCliente {
     void mostrarMensaje(String texto);        // chat o aviso del servidor
     void mostrarEstado(VistaJugador vista);   // llegó una vista nueva de la partida (ESTADO)
+    void mostrarEvento(String tipo, String texto);   // algo pasó en la partida (EVENTO): TURNO, ATACADO...
     void conexionRechazada(String motivo);    // el servidor no lo dejó entrar (nombre repetido, partida llena...)
 }

@@ -44,7 +44,7 @@ public class ThreadCliente extends Thread {
                     escucha.mostrarMensaje("[Servidor] " + msg.parametros[0]);
                 } else if (msg.tipo.equals("EVENTO")) {
                     //algo que pasó en la partida: [0] tipo (TURNO, ATACADO...), [1] texto
-                    escucha.mostrarMensaje("[Evento] " + msg.parametros[1]);
+                    escucha.mostrarEvento(msg.parametros[0], msg.parametros[1]);
                 } else if (msg.tipo.equals("RECHAZO")) {
                     //no nos dejaron entrar: el servidor cierra la conexión
                     isRunning = false;
