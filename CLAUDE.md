@@ -108,12 +108,15 @@ Servidor → Cliente:
 - `move droneId x y` aparece en Command, pero no se define cómo funciona. Supuesto: queda fuera.
 - La torre es necesaria para "drones de largo alcance". Supuesto: solo para el Sniper.
 - ¿Los mapas se dibujan como cuadrícula gráfica o como texto? Pendiente.
+- ¿Cuánto mide cada estructura? Supuesto: 1 celda. Tope de estructuras por jugador: `maxEstructuras` (8).
+- Coordenadas: `x` = columna, `y` = fila, empezando en 0.
+- Energía: se acumula entre turnos (+`energiaPorTurno`) hasta `energiaMaxima`. Inicial 40, +30, tope 60.
 
 ## Plan
 1. [x] Estructura inicial: paquetes, `.gitignore`, Java 17.
 2. [x] Paquete `red` desde Zombie Escape: 2 jugadores, chat funcionando (`MainServidor` y `MainCliente`).
 3. [x] Consola (`textField` + `textArea`) + Command: `help` y `chat`.
-4. [ ] `GameConfig` + modelo (`Mapa`, `Celda`, `Jugador`, `Partida`).
+4. [x] `GameConfig` + modelo (`Mapa`, `Celda`, `Jugador`, `Partida`).
 5. [ ] Fase de preparación: `place` y `LISTO`.
 6. [ ] Drones con Factory Method + turnos y energía.
 7. [ ] `scan` + niebla de guerra (`VistaJugador` por jugador).
