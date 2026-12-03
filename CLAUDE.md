@@ -117,7 +117,7 @@ Servidor → Cliente:
 2. [x] Paquete `red` desde Zombie Escape: 2 jugadores, chat funcionando (`MainServidor` y `MainCliente`).
 3. [x] Consola (`textField` + `textArea`) + Command: `help` y `chat`.
 4. [x] `GameConfig` + modelo (`Mapa`, `Celda`, `Jugador`, `Partida`).
-5. [ ] Fase de preparación: `place` y `LISTO`.
+5. [x] Fase de preparación: `place` y `LISTO`.
 6. [ ] Drones con Factory Method + turnos y energía.
 7. [ ] `scan` + niebla de guerra (`VistaJugador` por jugador).
 8. [ ] Observer: paneles y notificaciones.

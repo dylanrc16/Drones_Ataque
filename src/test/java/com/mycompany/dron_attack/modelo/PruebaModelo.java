@@ -76,11 +76,12 @@ public class PruebaModelo {
         Jugador carlos = new Jugador("Carlos");
         Jugador dani = new Jugador("Dani");
         revisar("empieza ESPERANDO", partida.getFase() == Fase.ESPERANDO);
-        partida.agregarJugador(beto);
+        revisar("entra Beto", partida.agregarJugador(beto) == null);
         revisar("con 1 sigue ESPERANDO", partida.getFase() == Fase.ESPERANDO);
+        revisar("no entra otro 'beto' (nombre repetido)", partida.agregarJugador(new Jugador("beto")) != null);
         partida.agregarJugador(carlos);
         revisar("con 2 pasa a PREPARACION", partida.getFase() == Fase.PREPARACION);
-        revisar("no entra un tercero", !partida.agregarJugador(dani));
+        revisar("no entra un tercero", partida.agregarJugador(dani) != null);
         revisar("el rival de Beto es Carlos", partida.getRival(beto) == carlos);
         revisar("sin batalla no hay turno", partida.getJugadorEnTurno() == null);
         partida.iniciarBatalla();

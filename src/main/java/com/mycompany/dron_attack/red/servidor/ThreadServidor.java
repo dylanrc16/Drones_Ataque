@@ -1,5 +1,6 @@
 package com.mycompany.dron_attack.red.servidor;
 
+import com.mycompany.dron_attack.modelo.Jugador;
 import com.mycompany.dron_attack.red.models.Mensaje;
 import java.io.IOException;
 import java.io.ObjectInputStream;
@@ -23,7 +24,10 @@ public class ThreadServidor extends Thread {
     private final Socket socket;
     private ObjectInputStream lectorDeObjetos;
     private ObjectOutputStream escritorDeObjetos;
-    private String nombre;     //null hasta que el servidor acepta su NOMBRE
+    //null hasta que el servidor acepta su NOMBRE.
+    //volatile: lo escribe este hilo y lo leen los otros (ChatServer, el del rival)
+    private volatile Jugador jugador;
+    private String nombre;     //copia del nombre, para los logs
     private HiloEnvio envio;   //el "cartero": el único que escribe en el socket de este cliente
 
     //el constructor no lee ni escribe nada: así el hilo que acepta conexiones
@@ -33,14 +37,14 @@ public class ThreadServidor extends Thread {
         this.socket = socket;
     }
 
-    //lo leen otros hilos (ChatServer) siempre dentro de synchronized
-    String getNombre() {
-        return nombre;
+    Jugador getJugador() {
+        return jugador;
     }
 
-    //solo lo llama ChatServer.registrar(), que es synchronized
-    void setNombre(String nombre) {
-        this.nombre = nombre;
+    //solo lo llama ChatServer.registrar(), cuando la Partida ya lo aceptó
+    void setJugador(Jugador jugador) {
+        this.nombre = jugador.getNombre();
+        this.jugador = jugador;
     }
 
     //chat, avisos, eventos: se le dejan al cartero, que los manda en orden
@@ -95,10 +99,14 @@ public class ThreadServidor extends Thread {
         if (msg == null || msg.tipo == null) return;
         if (msg.tipo.equals("NOMBRE")) {
             registrar(msg);
-        } else if (nombre == null) {
+        } else if (jugador == null) {
             //sin NOMBRE primero no se acepta nada más
         } else if (msg.tipo.equals("CHAT")) {
             chat(msg);
+        } else if (msg.tipo.equals("PLACE")) {
+            colocar(msg);
+        } else if (msg.tipo.equals("LISTO")) {
+            chatServer.getPartida().listo(jugador);
         } else {
             avisar("Comando desconocido para el servidor: " + msg.tipo);
         }
@@ -110,13 +118,23 @@ public class ThreadServidor extends Thread {
         return msg.parametros[i];
     }
 
+    //parseInt protegido: null si falta o no es un número
+    private Integer entero(String texto) {
+        if (texto == null) return null;
+        try {
+            return Integer.parseInt(texto.trim());
+        } catch (NumberFormatException ex) {
+            return null;
+        }
+    }
+
     private boolean vacio(String texto) {
         return texto == null || texto.trim().isEmpty();
     }
 
     //NOMBRE: si hay campo y el nombre no está repetido, queda registrado
     private void registrar(Mensaje msg) {
-        if (nombre != null) return;   //ya estaba registrado
+        if (jugador != null) return;   //ya estaba registrado
         String nombrePedido = param(msg, 0);
         if (vacio(nombrePedido)) {
             rechazar("Escriba un nombre.");
@@ -141,10 +159,23 @@ public class ThreadServidor extends Thread {
         if (rival == null) {
             avisar("Esperando al otro jugador...");
         } else {
-            avisar("Tu rival es " + rival.getNombre());
+            avisar("Tu rival es " + rival.getJugador().getNombre());
             rival.avisar("Tu rival es " + nombre);
             chatServer.log("Ya están los 2 jugadores");
         }
+        avisar("Coloque sus estructuras con: place <tipo> <x> <y>   (escriba help)");
+    }
+
+    //PLACE tipo x y: aquí solo se revisa que x e y sean números; las reglas del juego las revisa Partida
+    private void colocar(Mensaje msg) {
+        String tipo = param(msg, 0);
+        Integer x = entero(param(msg, 1));
+        Integer y = entero(param(msg, 2));
+        if (vacio(tipo) || x == null || y == null) {
+            avisar("Uso: place <tipo> <x> <y>   (x e y son números)");
+            return;
+        }
+        chatServer.getPartida().colocar(jugador, tipo, x, y);
     }
 
     //CHAT: el texto le llega solo al rival (el cliente lo muestra como [Enemigo]: texto)

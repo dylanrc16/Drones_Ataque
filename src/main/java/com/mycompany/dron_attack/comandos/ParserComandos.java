@@ -7,6 +7,9 @@ import com.mycompany.dron_attack.red.cliente.Cliente;
  * Si el texto está mal (comando desconocido o faltan datos), escribe el error
  * en la Salida y devuelve null: así la ventana no tiene que saber de errores.
  *
+ * Aquí solo se revisa el FORMATO (para responder rápido sin ir a la red).
+ * Las reglas del juego las revisa el servidor, que es el que manda.
+ *
  * Para agregar un comando nuevo: crear su clase y agregar su caso en parsear().
  *
  * @author dylnr
@@ -32,31 +35,46 @@ public class ParserComandos {
         switch (nombre) {
             case "help":
                 return new ComandoHelp(salida);
-            case "chat":
-                return parsearChat(resto);
             case "connect":
                 return parsearConectar(resto);
+            case "chat":
+                return parsearChat(resto);
+            case "place":
+                return parsearPlace(resto);
+            case "listo":
+                return conectado() ? new ComandoListo(cliente) : null;
             default:
                 salida.escribir("Comando desconocido: " + nombre + ". Escriba help para ver los comandos.");
                 return null;
         }
     }
 
-    private Comando parsearChat(String texto) {
-        if (texto.isEmpty()) {
-            salida.escribir("Uso: chat <texto>");
-            return null;
-        }
+    //los comandos que hablan con el servidor necesitan estar conectado
+    private boolean conectado() {
         if (!cliente.isConectado()) {
             salida.escribir("No está conectado. Use: connect <ip> <nombre>");
+            return false;
+        }
+        return true;
+    }
+
+    //los datos separados por espacios ("" -> ninguno)
+    private String[] datos(String resto) {
+        return resto.isEmpty() ? new String[0] : resto.split("\\s+");
+    }
+
+    //null si no es un número entero
+    private Integer entero(String texto) {
+        try {
+            return Integer.parseInt(texto);
+        } catch (NumberFormatException ex) {
             return null;
         }
-        return new ComandoChat(cliente, texto, salida);
     }
 
     private Comando parsearConectar(String resto) {
-        String[] datos = resto.split("\\s+");
-        if (datos.length != 2 || datos[0].isEmpty()) {
+        String[] d = datos(resto);
+        if (d.length != 2) {
             salida.escribir("Uso: connect <ip> <nombre>   (ejemplo: connect localhost Dylan)");
             return null;
         }
@@ -64,6 +82,27 @@ public class ParserComandos {
             salida.escribir("Ya está conectado.");
             return null;
         }
-        return new ComandoConectar(cliente, datos[0], datos[1], salida);
+        return new ComandoConectar(cliente, d[0], d[1], salida);
+    }
+
+    private Comando parsearChat(String texto) {
+        if (texto.isEmpty()) {
+            salida.escribir("Uso: chat <texto>");
+            return null;
+        }
+        if (!conectado()) return null;
+        return new ComandoChat(cliente, texto, salida);
+    }
+
+    private Comando parsearPlace(String resto) {
+        String[] d = datos(resto);
+        Integer x = d.length == 3 ? entero(d[1]) : null;
+        Integer y = d.length == 3 ? entero(d[2]) : null;
+        if (x == null || y == null) {
+            salida.escribir("Uso: place <tipo> <x> <y>   (ejemplo: place radar 2 3)");
+            return null;
+        }
+        if (!conectado()) return null;
+        return new ComandoPlace(cliente, d[0].toLowerCase(), x, y);
     }
 }

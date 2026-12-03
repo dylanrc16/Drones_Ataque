@@ -1,5 +1,9 @@
 package com.mycompany.dron_attack.red.servidor;
 
+import com.mycompany.dron_attack.config.GameConfig;
+import com.mycompany.dron_attack.modelo.EscuchaPartida;
+import com.mycompany.dron_attack.modelo.Jugador;
+import com.mycompany.dron_attack.modelo.Partida;
 import com.mycompany.dron_attack.red.models.Mensaje;
 import java.io.IOException;
 import java.net.Inet4Address;
@@ -12,30 +16,39 @@ import java.util.Collections;
 
 /**
  * El servidor: abre el puerto, guarda las conexiones y reparte los mensajes.
- * En Drone Attack hay máximo 2 jugadores y casi todo va dirigido "al otro"
- * (chat, eventos), no "a todos".
+ * Es dueño de la Partida y es su EscuchaPartida: cuando la Partida quiere
+ * avisarle algo a un jugador, aquí se busca su conexión y se le manda.
+ *
+ * Orden de candados (para no tener deadlock): Partida -> ChatServer.
+ * ChatServer NUNCA llama a la Partida mientras tiene su propio candado.
  *
  * Basado en el ChatServer de Zombie Escape.
  *
  * @author dylnr
  */
-public class ChatServer {
+public class ChatServer implements EscuchaPartida {
     public static final int PORT = 8084;
-    public static final int MAX_JUGADORES = 2;
 
     ServerSocket serverSocket;
     private final ArrayList<ThreadServidor> threadServidores = new ArrayList<>();
     private ThreadConexiones threadConexiones;
+    private final Partida partida;
 
     public ChatServer() {
+        partida = new Partida(this);
         runServer();
+    }
+
+    Partida getPartida() {
+        return partida;
     }
 
     private void runServer() {
         try {
+            log("Configuración: " + GameConfig.getInstance().getOrigen());
             serverSocket = new ServerSocket(PORT);
             mostrarIps();
-            log("Esperando a los " + MAX_JUGADORES + " jugadores...");
+            log("Esperando a los " + Partida.MAX_JUGADORES + " jugadores...");
             threadConexiones = new ThreadConexiones(this);
             threadConexiones.start();
         } catch (IOException ex) {
@@ -71,38 +84,31 @@ public class ChatServer {
     }
 
     /**
-     * Revisa y registra el nombre en UN solo paso (synchronized): si dos clientes
-     * mandan NOMBRE al mismo tiempo, no pueden pasar los dos el "hay campo".
-     * Devuelve null si quedó registrado, o el motivo del rechazo.
+     * Crea el Jugador y lo mete en la Partida. Partida.agregarJugador revisa
+     * cupo y nombre repetido en un solo paso. Devuelve null si entró, o el motivo.
+     * No es synchronized a propósito: llama a la Partida (ver orden de candados).
      */
-    synchronized String registrar(ThreadServidor ts, String nombre) {
-        int registrados = 0;
-        for (ThreadServidor otro : threadServidores) {
-            if (otro.getNombre() == null) continue;
-            registrados++;
-            if (otro.getNombre().equalsIgnoreCase(nombre)) {
-                return "Ya hay un jugador llamado " + otro.getNombre() + ". Use otro nombre.";
-            }
+    String registrar(ThreadServidor ts, String nombre) {
+        Jugador jugador = new Jugador(nombre);
+        String motivo = partida.agregarJugador(jugador);
+        if (motivo == null) {
+            ts.setJugador(jugador);
         }
-        if (registrados >= MAX_JUGADORES) {
-            return "La partida está llena (máximo " + MAX_JUGADORES + " jugadores).";
-        }
-        ts.setNombre(nombre);
-        return null;
-    }
-
-    synchronized int contarJugadores() {
-        int cantidad = 0;
-        for (ThreadServidor ts : threadServidores) {
-            if (ts.getNombre() != null) cantidad++;
-        }
-        return cantidad;
+        return motivo;
     }
 
     //la conexión del rival de ts (null si todavía no hay rival registrado)
     synchronized ThreadServidor otroJugador(ThreadServidor ts) {
         for (ThreadServidor otro : threadServidores) {
-            if (otro != ts && otro.getNombre() != null) return otro;
+            if (otro != ts && otro.getJugador() != null) return otro;
+        }
+        return null;
+    }
+
+    //la conexión de ese jugador (null si ya se desconectó)
+    private synchronized ThreadServidor buscar(Jugador j) {
+        for (ThreadServidor ts : threadServidores) {
+            if (ts.getJugador() == j) return ts;
         }
         return null;
     }
@@ -114,10 +120,12 @@ public class ChatServer {
             threadServidores.remove(ts);
             rival = otroJugador(ts);
         }
-        if (ts.getNombre() != null) {
-            log(ts.getNombre() + " se desconectó");
+        Jugador jugador = ts.getJugador();
+        if (jugador != null) {
+            partida.quitarJugador(jugador);   //fuera del synchronized (orden de candados)
+            log(jugador.getNombre() + " se desconectó");
             if (rival != null) {
-                rival.avisar(ts.getNombre() + " se desconectó");
+                rival.avisar(jugador.getNombre() + " se desconectó");
             }
         }
     }
@@ -132,5 +140,24 @@ public class ChatServer {
     //mandar un msg a un solo cliente (se le deja a su cartero)
     public void enviarA(ThreadServidor ts, Mensaje msg) {
         ts.encolar(msg);
+    }
+
+    // ======== EscuchaPartida: la Partida le avisa algo a un jugador ========
+
+    @Override
+    public void avisar(Jugador jugador, String texto) {
+        ThreadServidor ts = buscar(jugador);
+        if (ts != null) ts.avisar(texto);
+    }
+
+    @Override
+    public void evento(Jugador jugador, String tipo, String texto) {
+        log("[" + tipo + "] " + jugador.getNombre() + ": " + texto);
+        ThreadServidor ts = buscar(jugador);
+        if (ts == null) return;
+        Mensaje msg = new Mensaje("EVENTO", 2);
+        msg.parametros[0] = tipo;
+        msg.parametros[1] = texto;
+        enviarA(ts, msg);
     }
 }
