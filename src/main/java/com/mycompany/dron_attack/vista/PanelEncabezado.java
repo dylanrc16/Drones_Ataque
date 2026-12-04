@@ -1,0 +1,135 @@
+package com.mycompany.dron_attack.vista;
+
+import com.mycompany.dron_attack.config.GameConfig;
+import com.mycompany.dron_attack.red.models.VistaJugador;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.GridLayout;
+import javax.swing.BorderFactory;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.SwingConstants;
+import javax.swing.Timer;
+
+/**
+ * Observer: la franja de arriba. Muestra quién juega contra quién, la fase,
+ * de quién es el turno (grande, porque es lo que más se mira) y una barra
+ * con el tiempo que le queda al turno.
+ *
+ * Es un observer más de EstadoCliente: para agregarlo no hubo que tocar el Subject.
+ *
+ * @author dylnr
+ */
+public class PanelEncabezado extends JPanel implements ObservadorEstado {
+    private final JLabel lblJugadores = new JLabel("Sin conexión");
+    private final JLabel lblFase = new JLabel("Escriba: connect <ip> <nombre>");
+    private final JLabel lblTurno = new JLabel(" ", SwingConstants.RIGHT);
+    private final BarraProgreso barraTiempo = new BarraProgreso();
+
+    //cuenta regresiva del turno: javax.swing.Timer corre su acción en el hilo de Swing
+    private final Timer reloj = new Timer(1000, e -> tic());
+    private int segundosRestantes;
+    private int segundosPorTurno = GameConfig.getInstance().getSegundosPorTurno();
+    private boolean enBatalla;
+
+    public PanelEncabezado() {
+        super(new BorderLayout(20, 0));
+        setBackground(Tema.FONDO);
+        setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createMatteBorder(0, 0, 2, 0, Tema.ACENTO),
+                BorderFactory.createEmptyBorder(10, 16, 10, 16)));
+        setFocusable(false);
+
+        JLabel titulo = new JLabel("DRONE ATTACK");
+        titulo.setFont(Tema.TITULO);
+        titulo.setForeground(Tema.ACENTO);
+        add(titulo, BorderLayout.WEST);
+
+        JPanel centro = new JPanel(new GridLayout(2, 1));
+        centro.setOpaque(false);
+        lblJugadores.setFont(Tema.GRANDE.deriveFont(18f));
+        lblJugadores.setForeground(Tema.TEXTO);
+        lblFase.setFont(Tema.NORMAL);
+        lblFase.setForeground(Tema.TEXTO_SUAVE);
+        centro.add(lblJugadores);
+        centro.add(lblFase);
+        add(centro, BorderLayout.CENTER);
+
+        JPanel derecha = new JPanel(new GridLayout(2, 1, 0, 4));
+        derecha.setOpaque(false);
+        derecha.setPreferredSize(new Dimension(260, 56));
+        lblTurno.setFont(Tema.GRANDE);
+        lblTurno.setForeground(Tema.TEXTO_SUAVE);
+        barraTiempo.setVisible(false);
+        derecha.add(lblTurno);
+        derecha.add(barraTiempo);
+        add(derecha, BorderLayout.EAST);
+    }
+
+    @Override
+    public void actualizar(VistaJugador v) {
+        segundosPorTurno = v.getSegundosPorTurno();
+        lblJugadores.setText(v.getNombre() + "   vs   "
+                + (v.getNombreRival() == null ? "(esperando rival)" : v.getNombreRival()));
+        lblFase.setText("Fase: " + textoFase(v.getFase(), v.isListo()));
+
+        if (v.getTurnoDe() == null) {
+            lblTurno.setText(" ");
+        } else if (v.isMiTurno()) {
+            lblTurno.setText("¡TU TURNO!");
+            lblTurno.setForeground(Tema.VERDE);
+        } else {
+            lblTurno.setText("Turno de " + v.getTurnoDe());
+            lblTurno.setForeground(Tema.ROJO);
+        }
+
+        enBatalla = "BATALLA".equals(v.getFase());
+        barraTiempo.setVisible(enBatalla);
+        if (!enBatalla) {
+            reloj.stop();
+        } else if (!reloj.isRunning()) {
+            reiniciarReloj();   //primera vista de la batalla
+        }
+    }
+
+    //cada cambio de turno reinicia la cuenta regresiva
+    @Override
+    public void eventoRecibido(String tipo, String texto) {
+        if ("TURNO".equals(tipo)) {
+            reiniciarReloj();
+        }
+    }
+
+    private void reiniciarReloj() {
+        segundosRestantes = segundosPorTurno;
+        pintarTiempo();
+        reloj.restart();
+    }
+
+    private void tic() {
+        if (!enBatalla) return;
+        if (segundosRestantes > 0) segundosRestantes--;
+        pintarTiempo();
+    }
+
+    private void pintarTiempo() {
+        barraTiempo.setColor(segundosRestantes <= 10 ? Tema.ROJO : Tema.ACENTO);
+        barraTiempo.setValores(segundosRestantes, segundosPorTurno, "Tiempo: " + segundosRestantes + " s");
+    }
+
+    private String textoFase(String fase, boolean listo) {
+        switch (fase) {
+            case "ESPERANDO":
+                return "esperando rival";
+            case "PREPARACION":
+                return listo ? "preparación (ya estás listo, esperando al rival)"
+                        : "preparación: coloque sus estructuras con place";
+            case "BATALLA":
+                return "batalla";
+            case "TERMINADA":
+                return "terminada";
+            default:
+                return fase;
+        }
+    }
+}

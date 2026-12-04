@@ -99,8 +99,11 @@ Servidor → Cliente:
     en el socket), `Cliente`, `ThreadCliente` y `Mensaje`.
   - Cambios respecto a Zombie Escape: máximo 2 jugadores; turnos en vez de tiempo real; el
     estado NO se manda igual a todos (`vistaPara(jugador)` arma uno por jugador); tipos de mensaje nuevos.
-- `vista` (cliente): `EstadoCliente` es el Subject y los observers son `PanelEstado`,
-  `PanelMapaPropio`, `PanelMapaEnemigo` y `PanelNotificaciones`. Las actualizaciones que llegan
+- `vista` (cliente): `EstadoCliente` es el Subject y los observers son `PanelEncabezado`
+  (jugadores, turno y tiempo), `PanelEstado`, `PanelMapaPropio`, `PanelMapaEnemigo` y
+  `PanelNotificaciones`. `Tema` tiene los colores y letras de toda la ventana (tema oscuro, sin
+  estilo de terminal); los mapas se dibujan con `Graphics2D` y escalan con la ventana.
+  La consola tiene historial de comandos con las flechas arriba/abajo. Las actualizaciones que llegan
   desde el hilo del socket pasan por `SwingUtilities.invokeLater`.
 
 ## Pendiente de confirmar con el profe (supuestos mientras tanto)
@@ -131,10 +134,10 @@ Servidor → Cliente:
 6. [x] Drones con Factory Method + turnos y energía.
 7. [x] `scan` + niebla de guerra (`VistaJugador` por jugador).
 8. [x] Observer: paneles y notificaciones.
-9. [ ] Efectos de las estructuras, fin del juego y `surrender`.
-10. [ ] Pruebas en 2 computadoras + diagrama de clases final.
+9. [x] Interfaz gráfica: tema oscuro, encabezado con turno y tiempo, mapas dibujados, historial.
+10. [ ] Efectos de las estructuras, fin del juego y `surrender`.
+11. [ ] Pruebas en 2 computadoras + diagrama de clases final.
 
-- Después: Dylan quiere mejorar la interfaz gráfica (más allá de los paneles del paso 8).
-  Todo se sigue controlando por comandos.
+- Todo se sigue controlando por comandos (nada con mouse ni botones).
 
 Actualizar este plan (marcar `[x]`) en el mismo commit en que se termina cada paso.

@@ -2,127 +2,124 @@ package com.mycompany.dron_attack.vista;
 
 import com.mycompany.dron_attack.config.GameConfig;
 import com.mycompany.dron_attack.red.models.VistaJugador;
+import java.awt.BorderLayout;
 import java.awt.Color;
-import java.awt.Font;
+import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.util.Map;
 import javax.swing.BorderFactory;
+import javax.swing.BoxLayout;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
-import javax.swing.Timer;
+import javax.swing.SwingConstants;
 
 /**
  * Observer: el panel de estado (estadísticas) que pide el enunciado: energía,
- * turno actual, estructuras activas, impactos realizados y zonas descubiertas.
- * Además muestra cuánto tiempo le queda al turno.
+ * estructuras activas, impactos realizados y zonas descubiertas.
+ * (El turno actual y su tiempo están en PanelEncabezado.)
  *
  * @author dylnr
  */
 public class PanelEstado extends JPanel implements ObservadorEstado {
-    private static final Color VERDE = new Color(30, 130, 60);
-    private static final Color ROJO = new Color(180, 40, 30);
-
-    private final JLabel lblJugadores = new JLabel("Sin conexión");
-    private final JLabel lblFase = new JLabel("Fase: -");
-    private final JLabel lblTurno = new JLabel("Turno: -");
-    private final JLabel lblTiempo = new JLabel(" ");
-    private final JLabel lblEnergia = new JLabel("Energía: -");
-    private final JLabel lblEstructuras = new JLabel("Estructuras activas:");
-    private final JLabel lblConteo = new JLabel("-");
-    private final JLabel lblImpactos = new JLabel("Impactos realizados: 0");
-    private final JLabel lblZonas = new JLabel("Zonas descubiertas: 0");
-
-    //cuenta regresiva del turno: javax.swing.Timer corre su acción en el hilo de Swing
-    private final Timer reloj = new Timer(1000, e -> tic());
-    private int segundosRestantes;
-    private int segundosPorTurno = GameConfig.getInstance().getSegundosPorTurno();
-    private boolean enBatalla;
+    private final BarraProgreso barraEnergia = new BarraProgreso();
+    private final JPanel fichas = new JPanel(new FlowLayout(FlowLayout.LEFT, 6, 2));
+    private final JLabel lblImpactos = numero();
+    private final JLabel lblZonas = numero();
 
     public PanelEstado() {
-        setBorder(BorderFactory.createTitledBorder("Estado"));
+        Tema.aplicar(this);
+        setBorder(Tema.borde("Estado"));
         setFocusable(false);
-        setLayout(new GridLayout(0, 1, 0, 2));
-        lblJugadores.setFont(lblJugadores.getFont().deriveFont(Font.BOLD, 14f));
-        lblTurno.setFont(lblTurno.getFont().deriveFont(Font.BOLD));
-        lblTiempo.setFont(lblTiempo.getFont().deriveFont(Font.BOLD));
-        add(lblJugadores);
-        add(lblFase);
-        add(lblTurno);
-        add(lblTiempo);
-        add(lblEnergia);
-        add(lblEstructuras);
-        add(lblConteo);
-        add(lblImpactos);
-        add(lblZonas);
+        setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
+
+        int max = GameConfig.getInstance().getEnergiaMaxima();
+        barraEnergia.setColor(Tema.AMARILLO.darker());
+        barraEnergia.setValores(0, max, "Energía: -");
+        add(fila(titulo("Energía"), barraEnergia));
+
+        fichas.setOpaque(false);
+        mostrarFichas(null);
+        add(fila(titulo("Estructuras activas"), fichas));
+
+        JPanel contadores = new JPanel(new GridLayout(1, 2, 8, 0));
+        contadores.setOpaque(false);
+        contadores.add(tarjeta("Impactos realizados", lblImpactos));
+        contadores.add(tarjeta("Zonas descubiertas", lblZonas));
+        add(contadores);
     }
 
     @Override
     public void actualizar(VistaJugador v) {
-        segundosPorTurno = v.getSegundosPorTurno();
-        lblJugadores.setText(v.getNombre() + "  vs  " + (v.getNombreRival() == null ? "(esperando rival)" : v.getNombreRival()));
-        lblFase.setText("Fase: " + textoFase(v.getFase(), v.isListo()));
-        if (v.getTurnoDe() == null) {
-            lblTurno.setText("Turno: -");
-            lblTurno.setForeground(Color.BLACK);
-        } else if (v.isMiTurno()) {
-            lblTurno.setText("Turno: ¡EL TUYO!");
-            lblTurno.setForeground(VERDE);
+        //el máximo lo dice la configuración; si el servidor usa otro, que la barra no se pase
+        int max = Math.max(GameConfig.getInstance().getEnergiaMaxima(), v.getEnergia());
+        barraEnergia.setValores(v.getEnergia(), max, v.getEnergia() + " / " + max);
+        mostrarFichas(v.getEstructurasActivas());
+        lblImpactos.setText(String.valueOf(v.getImpactos()));
+        lblZonas.setText(String.valueOf(v.getZonasDescubiertas()));
+    }
+
+    //una ficha de color por tipo de estructura, con cuántas quedan activas
+    private void mostrarFichas(Map<String, Integer> activas) {
+        fichas.removeAll();
+        if (activas == null || activas.isEmpty()) {
+            JLabel nada = new JLabel("-");
+            nada.setForeground(Tema.TEXTO_SUAVE);
+            fichas.add(nada);
         } else {
-            lblTurno.setText("Turno: de " + v.getTurnoDe());
-            lblTurno.setForeground(ROJO);
+            for (Map.Entry<String, Integer> e : activas.entrySet()) {
+                fichas.add(ficha(e.getKey(), e.getValue()));
+            }
         }
-        lblEnergia.setText("Energía: " + v.getEnergia());
-
-        String activas = "";
-        for (Map.Entry<String, Integer> e : v.getEstructurasActivas().entrySet()) {
-            activas += (activas.isEmpty() ? "" : "  ") + e.getKey() + " " + e.getValue();
-        }
-        lblConteo.setText("   " + activas);
-        lblImpactos.setText("Impactos realizados: " + v.getImpactos());
-        lblZonas.setText("Zonas descubiertas: " + v.getZonasDescubiertas());
-
-        enBatalla = "BATALLA".equals(v.getFase());
-        if (!enBatalla) {
-            reloj.stop();
-            lblTiempo.setText(" ");
-        } else if (!reloj.isRunning()) {
-            reiniciarReloj();   //primera vista de la batalla
-        }
+        fichas.revalidate();
+        fichas.repaint();
     }
 
-    //cada cambio de turno reinicia la cuenta regresiva
-    @Override
-    public void eventoRecibido(String tipo, String texto) {
-        if ("TURNO".equals(tipo)) {
-            reiniciarReloj();
-        }
+    private JLabel ficha(String nombre, int cantidad) {
+        char letra = Character.toUpperCase(nombre.charAt(0));
+        Color color = Tema.colorCelda(letra);
+        JLabel l = new JLabel(" " + letra + "  " + cantidad + " ");
+        l.setOpaque(true);
+        l.setBackground(cantidad > 0 ? color : Tema.CELDA_VACIA);
+        l.setForeground(letra == 'D' && cantidad > 0 ? Tema.FONDO : Color.WHITE);
+        l.setFont(Tema.NEGRITA);
+        l.setToolTipText(nombre);
+        l.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
+        return l;
     }
 
-    private void reiniciarReloj() {
-        segundosRestantes = segundosPorTurno;
-        lblTiempo.setText("Tiempo del turno: " + segundosRestantes + " s");
-        reloj.restart();
+    // ===== piezas para armar el panel =====
+
+    private JPanel fila(JLabel titulo, java.awt.Component contenido) {
+        JPanel p = new JPanel(new BorderLayout(0, 4));
+        p.setOpaque(false);
+        p.setBorder(BorderFactory.createEmptyBorder(0, 0, 10, 0));
+        p.add(titulo, BorderLayout.NORTH);
+        p.add(contenido, BorderLayout.CENTER);
+        return p;
     }
 
-    private void tic() {
-        if (!enBatalla) return;
-        if (segundosRestantes > 0) segundosRestantes--;
-        lblTiempo.setText("Tiempo del turno: " + segundosRestantes + " s");
-        lblTiempo.setForeground(segundosRestantes <= 10 ? ROJO : Color.BLACK);
+    private JPanel tarjeta(String texto, JLabel valor) {
+        JPanel p = new JPanel(new BorderLayout());
+        p.setBackground(Tema.CELDA_VACIA);
+        p.setBorder(BorderFactory.createEmptyBorder(6, 8, 6, 8));
+        JLabel t = titulo(texto);
+        t.setHorizontalAlignment(SwingConstants.CENTER);
+        p.add(t, BorderLayout.NORTH);
+        p.add(valor, BorderLayout.CENTER);
+        return p;
     }
 
-    private String textoFase(String fase, boolean listo) {
-        switch (fase) {
-            case "ESPERANDO":
-                return "esperando rival";
-            case "PREPARACION":
-                return listo ? "preparación (ya estás listo)" : "preparación: coloque sus estructuras";
-            case "BATALLA":
-                return "batalla";
-            case "TERMINADA":
-                return "terminada";
-            default:
-                return fase;
-        }
+    private static JLabel titulo(String texto) {
+        JLabel l = new JLabel(texto);
+        l.setFont(Tema.PEQUENA);
+        l.setForeground(Tema.TEXTO_SUAVE);
+        return l;
+    }
+
+    private static JLabel numero() {
+        JLabel l = new JLabel("0", SwingConstants.CENTER);
+        l.setFont(Tema.GRANDE);
+        l.setForeground(Tema.TEXTO);
+        return l;
     }
 }
