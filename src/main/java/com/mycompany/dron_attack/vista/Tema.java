@@ -44,7 +44,7 @@ public final class Tema {
     public static final Color CELDA_VACIA = new Color(42, 54, 80);
     public static final Color CELDA_OCULTA = new Color(70, 76, 90);
     public static final Color CELDA_AGUA = new Color(52, 120, 190);
-    public static final Color CELDA_DESTRUIDA = new Color(192, 57, 43);
+    public static final Color CELDA_RUINA = new Color(84, 38, 34);   //estructura destruida
     public static final Color CUARTEL = new Color(230, 126, 34);
     public static final Color RADAR = new Color(39, 174, 96);
     public static final Color TORRE = new Color(142, 68, 173);
@@ -63,11 +63,11 @@ public final class Tema {
 
     // el color de fondo de cada símbolo de los mapas
     public static Color colorCelda(char simbolo) {
+        if (VistaJugador.esDestruida(simbolo)) return CELDA_RUINA;
         switch (simbolo) {
             case VistaJugador.OCULTA: return CELDA_OCULTA;
             case VistaJugador.VACIA: return CELDA_VACIA;
             case VistaJugador.AGUA: return CELDA_AGUA;
-            case VistaJugador.DESTRUIDA: return CELDA_DESTRUIDA;
             case 'C': return CUARTEL;
             case 'R': return RADAR;
             case 'T': return TORRE;

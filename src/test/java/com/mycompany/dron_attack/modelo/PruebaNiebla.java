@@ -62,10 +62,11 @@ public class PruebaNiebla {
         v = partida.vistaPara(ana);
         revisar("se ven las 2 celdas atacadas", visibles(v.getMapaEnemigo()) == 2);
         revisar("(2,2) agua", v.getMapaEnemigo()[2][2] == VistaJugador.AGUA);
-        revisar("(0,0) destruida", v.getMapaEnemigo()[0][0] == VistaJugador.DESTRUIDA);
+        revisar("(0,0) cuartel destruido ('c')", v.getMapaEnemigo()[0][0] == 'c');
         revisar("impactos = 1", v.getImpactos() == 1);
         VistaJugador vb = partida.vistaPara(beto);
-        revisar("Beto ve su cuartel destruido", vb.getMapaPropio()[0][0] == VistaJugador.DESTRUIDA);
+        revisar("Beto ve su cuartel destruido", vb.getMapaPropio()[0][0] == 'c');
+        revisar("en el texto de status se ve X", VistaJugador.dibujar(vb.getMapaPropio())[1].contains("X"));
         revisar("Beto ve el agua en su base", vb.getMapaPropio()[2][2] == VistaJugador.AGUA);
         revisar("Beto: 0 cuarteles activos", vb.getEstructurasActivas().get("cuartel") == 0);
         revisar("Beto no ve nada de Ana", visibles(vb.getMapaEnemigo()) == 0);
@@ -85,7 +86,7 @@ public class PruebaNiebla {
 
         System.out.println("== Lo escaneado se ve actualizado");
         partida.enviar(ana, "bomb", 6, 4, null);   //la torre que vio con scan (energía 10 -> 0)
-        revisar("la torre escaneada ahora se ve X", partida.vistaPara(ana).getMapaEnemigo()[4][6] == VistaJugador.DESTRUIDA);
+        revisar("la torre escaneada ahora se ve destruida ('t')", partida.vistaPara(ana).getMapaEnemigo()[4][6] == 't');
 
         System.out.println("== Validaciones del scan");
         partida.escanear(beto, 1, 1);

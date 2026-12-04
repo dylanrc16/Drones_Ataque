@@ -72,6 +72,8 @@ Servidor → Cliente:
 
 - `help` y `status` se resuelven en el cliente; no viajan al servidor.
 - El servidor **valida todo**: `parseInt` protegido, coordenadas dentro del mapa, fase, turno y energía.
+- En los `char[][]` de `VistaJugador`, las estructuras destruidas viajan con su letra en minúscula
+  (`c r t d`) para que la ventana dibuje la ruina de cada una; en el texto de `status` se ven como `X`.
 - **Nunca** se manda el `Mapa` del rival al cliente. Solo se manda la `VistaJugador` con `char[][]`.
 
 ## Diseño de clases (por paquete)
@@ -103,6 +105,8 @@ Servidor → Cliente:
   (jugadores, turno y tiempo), `PanelEstado`, `PanelMapaPropio`, `PanelMapaEnemigo` y
   `PanelNotificaciones`. `Tema` tiene los colores y letras de toda la ventana (tema oscuro, sin
   estilo de terminal); los mapas se dibujan con `Graphics2D` y escalan con la ventana.
+  `Iconos` dibuja cada celda (sin archivos de imagen): un ícono por estructura, su ruina con
+  fuego cuando está destruida, un círculo tachado para el vacío y niebla para lo oculto.
   La consola tiene historial de comandos con las flechas arriba/abajo. Las actualizaciones que llegan
   desde el hilo del socket pasan por `SwingUtilities.invokeLater`.
 

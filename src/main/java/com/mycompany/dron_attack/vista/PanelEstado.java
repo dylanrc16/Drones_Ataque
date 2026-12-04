@@ -3,7 +3,6 @@ package com.mycompany.dron_attack.vista;
 import com.mycompany.dron_attack.config.GameConfig;
 import com.mycompany.dron_attack.red.models.VistaJugador;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.util.Map;
@@ -74,16 +73,16 @@ public class PanelEstado extends JPanel implements ObservadorEstado {
         fichas.repaint();
     }
 
+    //si ya no queda ninguna de ese tipo, la ficha muestra la ruina
     private JLabel ficha(String nombre, int cantidad) {
         char letra = Character.toUpperCase(nombre.charAt(0));
-        Color color = Tema.colorCelda(letra);
-        JLabel l = new JLabel(" " + letra + "  " + cantidad + " ");
-        l.setOpaque(true);
-        l.setBackground(cantidad > 0 ? color : Tema.CELDA_VACIA);
-        l.setForeground(letra == 'D' && cantidad > 0 ? Tema.FONDO : Color.WHITE);
-        l.setFont(Tema.NEGRITA);
+        char simbolo = cantidad > 0 ? letra : VistaJugador.destruida(letra);
+        JLabel l = new JLabel(String.valueOf(cantidad), Iconos.icono(simbolo, 26), JLabel.LEFT);
+        l.setIconTextGap(4);
+        l.setForeground(cantidad > 0 ? Tema.TEXTO : Tema.ROJO);
+        l.setFont(Tema.GRANDE.deriveFont(16f));
         l.setToolTipText(nombre);
-        l.setBorder(BorderFactory.createEmptyBorder(2, 4, 2, 4));
+        l.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
         return l;
     }
 

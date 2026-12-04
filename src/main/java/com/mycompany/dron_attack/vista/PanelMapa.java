@@ -4,7 +4,6 @@ import com.mycompany.dron_attack.config.GameConfig;
 import com.mycompany.dron_attack.red.models.VistaJugador;
 import java.awt.BasicStroke;
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.FontMetrics;
@@ -19,7 +18,8 @@ import javax.swing.Timer;
  * Un mapa dibujado como cuadrícula con Graphics2D, con los números de columna
  * arriba y de fila a la izquierda. Las celdas crecen o se achican con la ventana.
  *
- * Las celdas que acaban de recibir un dron (pasaron a X o a agua) se resaltan
+ * Cada celda se dibuja con su ícono (clase Iconos). Las celdas que acaban de
+ * recibir un dron (pasaron a destruida o a vacío) se resaltan
  * con un borde amarillo por unos segundos, para ver dónde cayó.
  *
  * Es abstracto: cada subclase solo dice QUÉ mapa de la vista dibuja
@@ -63,7 +63,7 @@ public abstract class PanelMapa extends JPanel implements ObservadorEstado {
         lienzo.repaint();
     }
 
-    //compara el mapa anterior con el nuevo: lo que pasó a X o a agua acaba de recibir un dron
+    //compara el mapa anterior con el nuevo: lo que pasó a destruida o a vacío acaba de recibir un dron
     private void marcarCambios(char[][] viejo, char[][] nuevo) {
         int n = nuevo.length;
         if (viejo == null || viejo.length != n) {
@@ -77,7 +77,7 @@ public abstract class PanelMapa extends JPanel implements ObservadorEstado {
         for (int y = 0; y < n; y++) {
             for (int x = 0; x < n; x++) {
                 char c = nuevo[y][x];
-                boolean impacto = c == VistaJugador.DESTRUIDA || c == VistaJugador.AGUA;
+                boolean impacto = VistaJugador.esDestruida(c) || c == VistaJugador.AGUA;
                 if (impacto && viejo[y][x] != c) {
                     resaltadas[y][x] = true;
                     hubo = true;
@@ -115,7 +115,6 @@ public abstract class PanelMapa extends JPanel implements ObservadorEstado {
             int origenY = (getHeight() - celda * (n + 1)) / 2;
 
             Font numeros = Tema.PEQUENA.deriveFont(Math.max(10f, celda * 0.38f));
-            Font letras = Tema.NEGRITA.deriveFont(Math.max(11f, celda * 0.5f));
 
             //números de columna y de fila
             g2.setFont(numeros);
@@ -126,7 +125,6 @@ public abstract class PanelMapa extends JPanel implements ObservadorEstado {
             }
 
             //las celdas
-            g2.setFont(letras);
             for (int y = 0; y < n; y++) {
                 for (int x = 0; x < n; x++) {
                     int px = origenX + (x + 1) * celda;
@@ -140,37 +138,9 @@ public abstract class PanelMapa extends JPanel implements ObservadorEstado {
 
         private void dibujarCelda(Graphics2D g2, char simbolo, int px, int py, int celda, boolean resaltada) {
             int lado = celda - SEPARACION;
-            int arco = Math.max(4, celda / 5);
-            g2.setColor(Tema.colorCelda(simbolo));
-            g2.fillRoundRect(px, py, lado, lado, arco, arco);
-
-            int m = lado / 4;   //margen interior para los dibujos
-            switch (simbolo) {
-                case VistaJugador.VACIA:
-                    break;
-                case VistaJugador.OCULTA:
-                    g2.setColor(Tema.TEXTO_SUAVE);
-                    centrar(g2, "?", px, py, lado);
-                    break;
-                case VistaJugador.AGUA:
-                    //un círculo: "o" = el dron cayó y no había nada
-                    g2.setColor(Color.WHITE);
-                    g2.setStroke(new BasicStroke(Math.max(2f, lado / 12f)));
-                    g2.drawOval(px + m, py + m, lado - 2 * m, lado - 2 * m);
-                    break;
-                case VistaJugador.DESTRUIDA:
-                    g2.setColor(Color.WHITE);
-                    g2.setStroke(new BasicStroke(Math.max(2f, lado / 9f), BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                    g2.drawLine(px + m, py + m, px + lado - m, py + lado - m);
-                    g2.drawLine(px + lado - m, py + m, px + m, py + lado - m);
-                    break;
-                default:
-                    //estructura activa: su letra (el depósito es amarillo, va con letra oscura)
-                    g2.setColor(simbolo == 'D' ? Tema.FONDO : Color.WHITE);
-                    centrar(g2, String.valueOf(simbolo), px, py, lado);
-            }
-
+            Iconos.dibujarCelda(g2, simbolo, px, py, lado);
             if (resaltada) {
+                int arco = Math.max(4, lado / 5);
                 g2.setColor(Tema.AMARILLO);
                 g2.setStroke(new BasicStroke(3f));
                 g2.drawRoundRect(px + 1, py + 1, lado - 2, lado - 2, arco, arco);

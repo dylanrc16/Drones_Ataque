@@ -15,9 +15,21 @@ public class VistaJugador implements Serializable {
     // símbolos de los mapas
     public static final char VACIA = '.';       // celda vacía (o revelada y vacía)
     public static final char AGUA = '*';        // le cayó un dron y no había nada
-    public static final char DESTRUIDA = 'X';   // estructura destruida
+    public static final char DESTRUIDA = 'X';   // estructura destruida (así se ve en el texto de status)
     public static final char OCULTA = '?';      // del rival: no atacada ni escaneada
-    // las estructuras activas se dibujan con su letra: C R T D
+    // las estructuras activas viajan con su letra: C R T D
+    // las destruidas viajan con su letra en minúscula: c r t d (así la ventana dibuja
+    // la ruina de cada una). En el texto de status se muestran como X.
+
+    // ¿la celda es una estructura destruida? (c, r, t o d)
+    public static boolean esDestruida(char simbolo) {
+        return Character.isLowerCase(simbolo);
+    }
+
+    // la letra de la estructura destruida: 'C' -> 'c'
+    public static char destruida(char letra) {
+        return Character.toLowerCase(letra);
+    }
 
     private final String nombre;
     private final String nombreRival;      // null si todavía no hay rival
@@ -70,6 +82,7 @@ public class VistaJugador implements Serializable {
      *      0 1 2
      *   0  C . ?
      *   1  . X *
+     * Las estructuras destruidas (c r t d) se escriben como X.
      */
     public static String[] dibujar(char[][] mapa) {
         int n = mapa.length;
@@ -83,7 +96,8 @@ public class VistaJugador implements Serializable {
         for (int y = 0; y < n; y++) {
             StringBuilder fila = new StringBuilder(String.format("%" + ancho + "d ", y));
             for (int x = 0; x < n; x++) {
-                fila.append(" ".repeat(ancho)).append(mapa[y][x]);
+                char c = mapa[y][x];
+                fila.append(" ".repeat(ancho)).append(esDestruida(c) ? DESTRUIDA : c);
             }
             lineas[y + 1] = fila.toString();
         }

@@ -447,9 +447,9 @@ public class Partida {
                 segundos(), activas, j.getImpactos(), j.contarReveladas(), mapaPropio, mapaEnemigo);
     }
 
-    //cómo se dibuja una celda que se puede ver
+    //cómo se dibuja una celda que se puede ver (destruida = la letra en minúscula)
     private char simbolo(Celda c) {
-        if (c.isDestruida()) return VistaJugador.DESTRUIDA;
+        if (c.isDestruida()) return VistaJugador.destruida(c.getTipo().getLetra());
         if (c.getTipo() != null) return c.getTipo().getLetra();
         if (c.isImpactada()) return VistaJugador.AGUA;
         return VistaJugador.VACIA;
