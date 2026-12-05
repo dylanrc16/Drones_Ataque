@@ -14,7 +14,7 @@ import java.util.Map;
 public class VistaJugador implements Serializable {
     // símbolos de los mapas
     public static final char VACIA = '.';       // celda vacía (o revelada y vacía)
-    public static final char AGUA = '*';        // le cayó un dron y no había nada
+    public static final char AGUA = 'o';        // le cayó un dron y no había nada ("o para vacío", enunciado)
     public static final char DESTRUIDA = 'X';   // estructura destruida (así se ve en el texto de status)
     public static final char OCULTA = '?';      // del rival: no atacada ni escaneada
     // las estructuras activas viajan con su letra: C R T D
@@ -22,8 +22,9 @@ public class VistaJugador implements Serializable {
     // la ruina de cada una). En el texto de status se muestran como X.
 
     // ¿la celda es una estructura destruida? (c, r, t o d)
+    //(solo esas 4 letras: AGUA también es minúscula, 'o', y no es una ruina)
     public static boolean esDestruida(char simbolo) {
-        return Character.isLowerCase(simbolo);
+        return "crtd".indexOf(simbolo) >= 0;
     }
 
     // la letra de la estructura destruida: 'C' -> 'c'
@@ -44,10 +45,16 @@ public class VistaJugador implements Serializable {
     private final int zonasDescubiertas;   // celdas del rival reveladas
     private final char[][] mapaPropio;
     private final char[][] mapaEnemigo;
+    private final int score;
+    private final int poder;               // poder de los drones = depósitos activos (hasta el tope)
+    private final int topePoder;
+    private final int dronesEsteTurno;
+    private final int maxDronesPorTurno;
 
     public VistaJugador(String nombre, String nombreRival, String fase, String turnoDe, boolean miTurno,
             int energia, boolean listo, int segundosPorTurno, LinkedHashMap<String, Integer> estructurasActivas,
-            int impactos, int zonasDescubiertas, char[][] mapaPropio, char[][] mapaEnemigo) {
+            int impactos, int zonasDescubiertas, char[][] mapaPropio, char[][] mapaEnemigo,
+            int score, int poder, int topePoder, int dronesEsteTurno, int maxDronesPorTurno) {
         this.nombre = nombre;
         this.nombreRival = nombreRival;
         this.fase = fase;
@@ -61,6 +68,11 @@ public class VistaJugador implements Serializable {
         this.zonasDescubiertas = zonasDescubiertas;
         this.mapaPropio = mapaPropio;
         this.mapaEnemigo = mapaEnemigo;
+        this.score = score;
+        this.poder = poder;
+        this.topePoder = topePoder;
+        this.dronesEsteTurno = dronesEsteTurno;
+        this.maxDronesPorTurno = maxDronesPorTurno;
     }
 
     public String getNombre() { return nombre; }
@@ -76,6 +88,11 @@ public class VistaJugador implements Serializable {
     public int getZonasDescubiertas() { return zonasDescubiertas; }
     public char[][] getMapaPropio() { return mapaPropio; }
     public char[][] getMapaEnemigo() { return mapaEnemigo; }
+    public int getScore() { return score; }
+    public int getPoder() { return poder; }
+    public int getTopePoder() { return topePoder; }
+    public int getDronesEsteTurno() { return dronesEsteTurno; }
+    public int getMaxDronesPorTurno() { return maxDronesPorTurno; }
 
     /**
      * El mapa como líneas de texto, con los números de columna arriba y de fila a la izquierda:

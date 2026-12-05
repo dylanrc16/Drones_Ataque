@@ -21,16 +21,21 @@ public class ComandoHelp implements Comando {
         salida.escribir("Comandos disponibles (x = columna, y = fila, empiezan en 0):");
         salida.escribir("  connect <ip> <nombre>      conectarse al servidor (ip: localhost si es esta PC)");
         salida.escribir("  -- preparación --");
-        salida.escribir("  place <tipo> <x> <y>       colocar una estructura: cuartel, radar, torre, deposito");
+        salida.escribir("  place <tipo> <x> <y>       colocar una estructura: cuartel, radar, torre, deposito"
+                + " (máximo " + c.getMaxEstructuras() + ")");
         salida.escribir("  listo                      terminó de colocar (necesita una de cada tipo)");
-        salida.escribir("  -- batalla (en su turno) --");
+        salida.escribir("  -- batalla (en su turno, máximo " + c.getMaxDronesPorTurno() + " drones por turno) --");
         salida.escribir("  send bomb <x> <y>          " + c.getCostoBomb() + " de energía, 1 celda");
         salida.escribir("  send explosive <x> <y>     " + c.getCostoExplosive() + ", área de 3x3 centrada en (x,y)");
         salida.escribir("  send sniper <x> <y> [dir]  " + c.getCostoSniper() + ", avanza hasta " + c.getAlcanceSniper()
                 + " celdas (dir: arriba, abajo, izquierda, derecha; si no, al azar); necesita torre");
         salida.escribir("  send multishot             " + c.getCostoMultiShot() + ", 3 celdas al azar");
         salida.escribir("  scan <x> <y>               " + c.getCostoScan() + ", revela el área de 3x3 centrada en (x,y); necesita radar");
+        salida.escribir("  place cuartel <x> <y>      reconstruir el cuartel si perdió todos (" + c.getCostoReconstruirCuartel() + " de energía)");
         salida.escribir("  pass                       terminar el turno");
+        salida.escribir("  Depósitos: cada depósito activo sube el poder de sus drones (hasta " + c.getTopeDepositos() + ").");
+        salida.escribir("    Con 1 son los de arriba; con más: Bomb pega en vecinas, Explosive abarca más,");
+        salida.escribir("    Sniper acierta más y MultiShot dispara más. Sin depósito hacen menos daño.");
         salida.escribir("  -- siempre --");
         salida.escribir("  chat <texto>               mandar un mensaje al rival (aunque no sea su turno)");
         salida.escribir("  status                     ver energía, turno, estructuras y los dos mapas");

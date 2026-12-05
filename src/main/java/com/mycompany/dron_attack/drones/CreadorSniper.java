@@ -12,6 +12,7 @@ public class CreadorSniper extends CreadorDrone {
     @Override
     public Drone crearDrone() {
         GameConfig config = GameConfig.getInstance();
-        return new SniperDrone(config.getCostoSniper(), config.getAlcanceSniper(), config.getPrecisionSniper());
+        return new SniperDrone(config.getCostoSniper(), config.getAlcanceSniper(), config.getPrecisionSniper(),
+                config.getPrecisionSniperSinDeposito());
     }
 }

@@ -38,6 +38,13 @@ public class Celda {
         this.tipo = tipo;
     }
 
+    //reconstruir en batalla: la celda queda como nueva, con esa estructura
+    void reconstruir(TipoEstructura tipo) {
+        this.tipo = tipo;
+        impactada = false;
+        destruida = false;
+    }
+
     //lo llama Mapa.recibirImpacto
     void impactar() {
         impactada = true;

@@ -33,6 +33,12 @@ public class GameConfig {
     private double precisionSniper = 0.8;
     private int maxEstructuras = 8;
     private int segundosPorTurno = 60;
+    private int maxDronesPorTurno = 3;
+    private int topeDepositos = 3;                    //el poder de los drones sube hasta este número de depósitos
+    private double fallaBombSinDeposito = 0.25;       //sin depósito, el Bomb se desvía con esta probabilidad
+    private double precisionSniperSinDeposito = 0.5;
+    private int costoReconstruirCuartel = 40;
+    private int maxTurnos = 60;                       //al llegar, gana el de más score (0 = sin límite)
 
     private String origen = "valores por defecto";
 
@@ -57,7 +63,7 @@ public class GameConfig {
         } catch (IOException ex) {
             return;   //no hay archivo: se quedan los valores por defecto
         }
-        tamanoMapa = leerInt(p, "tamanoMapa", tamanoMapa, 5, 26);
+        tamanoMapa = leerInt(p, "tamanoMapa", tamanoMapa, 5, 15);   //el enunciado: hasta 15x15
         energiaInicial = leerInt(p, "energiaInicial", energiaInicial, 0, 1000);
         energiaPorTurno = leerInt(p, "energiaPorTurno", energiaPorTurno, 1, 1000);
         energiaMaxima = leerInt(p, "energiaMaxima", energiaMaxima, 1, 1000);
@@ -70,6 +76,12 @@ public class GameConfig {
         precisionSniper = leerDouble(p, "precisionSniper", precisionSniper, 0, 1);
         maxEstructuras = leerInt(p, "maxEstructuras", maxEstructuras, 4, 100);
         segundosPorTurno = leerInt(p, "segundosPorTurno", segundosPorTurno, 5, 3600);
+        maxDronesPorTurno = leerInt(p, "maxDronesPorTurno", maxDronesPorTurno, 1, 100);
+        topeDepositos = leerInt(p, "topeDepositos", topeDepositos, 1, 10);
+        fallaBombSinDeposito = leerDouble(p, "fallaBombSinDeposito", fallaBombSinDeposito, 0, 1);
+        precisionSniperSinDeposito = leerDouble(p, "precisionSniperSinDeposito", precisionSniperSinDeposito, 0, 1);
+        costoReconstruirCuartel = leerInt(p, "costoReconstruirCuartel", costoReconstruirCuartel, 0, 1000);
+        maxTurnos = leerInt(p, "maxTurnos", maxTurnos, 0, 10000);
     }
 
     //lee un entero; si falta, no es número o se sale del rango, se queda el valor por defecto
@@ -118,6 +130,12 @@ public class GameConfig {
     public double getPrecisionSniper() { return precisionSniper; }
     public int getMaxEstructuras() { return maxEstructuras; }
     public int getSegundosPorTurno() { return segundosPorTurno; }
+    public int getMaxDronesPorTurno() { return maxDronesPorTurno; }
+    public int getTopeDepositos() { return topeDepositos; }
+    public double getFallaBombSinDeposito() { return fallaBombSinDeposito; }
+    public double getPrecisionSniperSinDeposito() { return precisionSniperSinDeposito; }
+    public int getCostoReconstruirCuartel() { return costoReconstruirCuartel; }
+    public int getMaxTurnos() { return maxTurnos; }
 
     //de dónde salieron los valores (para mostrarlo al arrancar el servidor)
     public String getOrigen() { return origen; }

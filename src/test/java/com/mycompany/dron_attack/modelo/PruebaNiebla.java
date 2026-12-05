@@ -66,6 +66,7 @@ public class PruebaNiebla {
         revisar("impactos = 1", v.getImpactos() == 1);
         VistaJugador vb = partida.vistaPara(beto);
         revisar("Beto ve su cuartel destruido", vb.getMapaPropio()[0][0] == 'c');
+        revisar("el vacío ('o') no cuenta como ruina", !VistaJugador.esDestruida(VistaJugador.AGUA));
         revisar("en el texto de status se ve X", VistaJugador.dibujar(vb.getMapaPropio())[1].contains("X"));
         revisar("Beto ve el agua en su base", vb.getMapaPropio()[2][2] == VistaJugador.AGUA);
         revisar("Beto: 0 cuarteles activos", vb.getEstructurasActivas().get("cuartel") == 0);

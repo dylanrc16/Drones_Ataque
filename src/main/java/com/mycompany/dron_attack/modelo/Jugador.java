@@ -3,7 +3,8 @@ package com.mycompany.dron_attack.modelo;
 import com.mycompany.dron_attack.config.GameConfig;
 
 /**
- * Un jugador en el servidor: su base, lo que ha descubierto del rival y su energía.
+ * Un jugador en el servidor: su base, lo que ha descubierto del rival, su energía,
+ * su puntaje y cuántos drones lleva en este turno.
  * puedeEnviar(), puedeEscanear() y tieneTorre() se calculan con el mapa cada vez
  * (no se guardan), así nunca quedan desactualizados.
  *
@@ -16,6 +17,8 @@ public class Jugador {
     private int energia;
     private int impactos;                 // cuántas estructuras del rival ha destruido
     private boolean listo;                // terminó de colocar (LISTO)
+    private int score;                    // +100 por estructura destruida, +10 por celda vacía atacada
+    private int dronesEsteTurno;          // para el tope maxDronesPorTurno
 
     public Jugador(String nombre) {
         GameConfig config = GameConfig.getInstance();
@@ -30,6 +33,8 @@ public class Jugador {
     public int getEnergia() { return energia; }
     public int getImpactos() { return impactos; }
     public boolean isListo() { return listo; }
+    public int getScore() { return score; }
+    public int getDronesEsteTurno() { return dronesEsteTurno; }
     public void setListo(boolean listo) { this.listo = listo; }
 
     public boolean puedeEnviar() {
@@ -42,6 +47,11 @@ public class Jugador {
 
     public boolean tieneTorre() {
         return mapa.contarActivas(TipoEstructura.TORRE) > 0;
+    }
+
+    //el poder de sus drones: cuántos depósitos tiene activos, hasta el tope de la configuración
+    public int getPoder() {
+        return Math.min(mapa.contarActivas(TipoEstructura.DEPOSITO), GameConfig.getInstance().getTopeDepositos());
     }
 
     //para LISTO: el enunciado pide mínimo 1 de cada estructura
@@ -69,12 +79,30 @@ public class Jugador {
         impactos++;
     }
 
+    public void sumarScore(int puntos) {
+        score += puntos;
+    }
+
+    public void contarDron() {
+        dronesEsteTurno++;
+    }
+
+    //al empezar su turno el contador de drones vuelve a 0
+    public void reiniciarDrones() {
+        dronesEsteTurno = 0;
+    }
+
     public boolean isRevelado(int x, int y) {
         return mapa.dentro(x, y) && revelado[y][x];
     }
 
     public void revelar(int x, int y) {
         if (mapa.dentro(x, y)) revelado[y][x] = true;
+    }
+
+    //vuelve a poner niebla (cuando el rival reconstruye su cuartel en esa celda)
+    public void ocultar(int x, int y) {
+        if (mapa.dentro(x, y)) revelado[y][x] = false;
     }
 
     //zonas descubiertas (para el panel de estado)

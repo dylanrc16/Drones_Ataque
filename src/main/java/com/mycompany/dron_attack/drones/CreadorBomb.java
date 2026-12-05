@@ -12,6 +12,6 @@ public class CreadorBomb extends CreadorDrone {
     @Override
     public Drone crearDrone() {
         GameConfig config = GameConfig.getInstance();
-        return new BombDrone(config.getCostoBomb());
+        return new BombDrone(config.getCostoBomb(), config.getFallaBombSinDeposito());
     }
 }

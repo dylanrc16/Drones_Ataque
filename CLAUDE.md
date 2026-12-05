@@ -112,8 +112,15 @@ Servidor → Cliente:
 
 ## Pendiente de confirmar con el profe (supuestos mientras tanto)
 - ¿Las estructuras tienen vida? Supuesto: caen de un solo golpe.
-- El depósito "aumenta el poder": con un solo golpe no hay daño que aumentar. Supuesto: baja el
-  costo de energía de los drones.
+- Depósito (decidido con Dylan): cada depósito activo sube el **poder** de los drones, hasta
+  `topeDepositos` (3). Con 1 depósito los drones son los del enunciado; con 0 hacen menos daño.
+  Bomb: +1 vecina por depósito extra (sin depósito, 25 % de desvío). Explosive: 5/9/13/21 celdas.
+  Sniper: 50/80/90/100 % de precisión. MultiShot: 2/3/4/5 disparos. Lo decide cada subclase de
+  `Drone` con su campo `poder` (polimorfismo).
+- Cuartel (decisión de Dylan, se aparta del enunciado): si se pierden todos, se puede reconstruir en
+  batalla con `place cuartel x y` por `costoReconstruirCuartel` (40). Esa celda vuelve a la niebla del rival.
+- Máximo de drones por jugador: `maxDronesPorTurno` (3) por turno.
+- Score: +100 por estructura destruida, +10 por celda vacía atacada.
 - `move droneId x y` aparece en Command, pero no se define cómo funciona. Supuesto: queda fuera.
 - La torre es necesaria para "drones de largo alcance". Supuesto: solo para el Sniper.
 - Sniper: parte de (x,y) y avanza hasta 6 celdas en la dirección; golpea la PRIMERA estructura
@@ -122,8 +129,9 @@ Servidor → Cliente:
   ataca 3 celdas al azar (sin impactar) y las revela; no tiene un efecto aparte.
 - Tiempo por turno (`segundosPorTurno`): al agotarse, el turno pasa solo.
 - Scan: el rival no se entera; no termina el turno. Lo revelado se ve con su estado actual
-  (si escaneaste una torre y luego la destruyes, aparece `X`).
-- Mapas: decidido (Dylan) como cuadrícula gráfica (`PanelMapa`, un `JLabel` de color por celda).
+  (si escaneaste una torre y luego la destruyes, aparece su ruina).
+- Radar: además del scan, cuando te atacan y tienes radar te avisa "Tu radar detecta un dron enemigo".
+- Mapas: decidido (Dylan) como cuadrícula gráfica (`PanelMapa`, dibujada con `Iconos`). Tamaño de 5 a 15.
   `status` también los muestra en texto en la consola.
 - ¿Cuánto mide cada estructura? Supuesto: 1 celda. Tope de estructuras por jugador: `maxEstructuras` (8).
 - Coordenadas: `x` = columna, `y` = fila, empezando en 0.

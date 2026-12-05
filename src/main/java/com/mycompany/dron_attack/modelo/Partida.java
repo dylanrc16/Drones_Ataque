@@ -24,6 +24,8 @@ import java.util.TimerTask;
  */
 public class Partida {
     public static final int MAX_JUGADORES = 2;
+    public static final int PUNTOS_ESTRUCTURA = 100;   //score por estructura destruida
+    public static final int PUNTOS_VACIO = 10;         //score por celda vacía atacada
 
     private final ArrayList<Jugador> jugadores = new ArrayList<>();
     private final EscuchaPartida escucha;
@@ -114,11 +116,17 @@ public class Partida {
         return fase == Fase.ESPERANDO || fase == Fase.PREPARACION;
     }
 
-    //PLACE: colocar una estructura en la base propia
+    //PLACE: colocar una estructura en la base propia.
+    //En batalla solo sirve para reconstruir el cuartel (decisión de Dylan)
     public synchronized void colocar(Jugador j, String tipoTexto, int x, int y) {
         //validar
+        if (fase == Fase.BATALLA && TipoEstructura.desdeTexto(tipoTexto) == TipoEstructura.CUARTEL) {
+            reconstruirCuartel(j, x, y);
+            return;
+        }
         if (!enPreparacion()) {
-            avisar(j, "Ya no se pueden colocar estructuras: la batalla empezó.");
+            avisar(j, "Ya no se pueden colocar estructuras: la batalla empezó. "
+                    + "Solo se puede reconstruir el cuartel (place cuartel x y) si los perdió todos.");
             return;
         }
         if (j.isListo()) {
@@ -188,6 +196,41 @@ public class Partida {
         estadoCambio();
     }
 
+    /**
+     * Reconstruir el cuartel en batalla: en su turno, solo si no le queda ningún
+     * cuartel activo, pagando costoReconstruirCuartel, en una celda sin estructura activa.
+     * Esa celda vuelve a tener niebla para el rival (si no, lo vería aparecer). No termina el turno.
+     */
+    private void reconstruirCuartel(Jugador j, int x, int y) {
+        //validar
+        if (!validarTurno(j)) return;
+        if (j.puedeEnviar()) {
+            avisar(j, "Todavía tiene un cuartel activo: solo se puede reconstruir cuando los pierde todos.");
+            return;
+        }
+        Mapa mapa = j.getMapa();
+        if (!mapa.dentro(x, y)) {
+            avisar(j, "(" + x + "," + y + ") está fuera del mapa: x e y van de 0 a " + (mapa.getTamano() - 1) + ".");
+            return;
+        }
+        if (mapa.getCelda(x, y).tieneEstructuraActiva()) {
+            avisar(j, "En (" + x + "," + y + ") hay una estructura activa: elija otra celda.");
+            return;
+        }
+        int costo = GameConfig.getInstance().getCostoReconstruirCuartel();
+        if (costo > j.getEnergia()) {
+            avisar(j, "No le alcanza la energía: reconstruir el cuartel cuesta " + costo + " y tiene " + j.getEnergia() + ".");
+            return;
+        }
+        //actuar
+        j.gastar(costo);
+        mapa.reconstruir(TipoEstructura.CUARTEL, x, y);
+        getRival(j).ocultar(x, y);
+        //notificar (el rival no se entera)
+        avisar(j, "Cuartel reconstruido en (" + x + "," + y + "). Ya puede enviar drones. Energía: " + j.getEnergia() + ".");
+        estadoCambio();
+    }
+
     //las estructuras que le faltan, por ejemplo "torre, deposito"
     private String faltantes(Jugador j) {
         String texto = "";
@@ -215,7 +258,13 @@ public class Partida {
         }
         Drone drone = creador.crearDrone();   //Factory Method: Partida no sabe qué clase concreta es
         if (!j.puedeEnviar()) {
-            avisar(j, "Sin cuartel activo no puede enviar drones. Solo puede hacer scan o pass.");
+            avisar(j, "Sin cuartel activo no puede enviar drones. Reconstrúyalo con place cuartel x y ("
+                    + GameConfig.getInstance().getCostoReconstruirCuartel() + " de energía), o haga scan o pass.");
+            return;
+        }
+        int maxDrones = GameConfig.getInstance().getMaxDronesPorTurno();
+        if (j.getDronesEsteTurno() >= maxDrones) {
+            avisar(j, "Ya envió " + maxDrones + " drones este turno (el máximo). Puede hacer scan o pass.");
             return;
         }
         if (drone instanceof LargoAlcance && !j.tieneTorre()) {
@@ -254,6 +303,9 @@ public class Partida {
 
         //actuar
         j.gastar(drone.getCosto());
+        j.contarDron();
+        drone.setPoder(j.getPoder());   //el poder lo dan los depósitos activos del atacante
+        boolean radarRival = rival.puedeEscanear();   //se mira ANTES del impacto: lo detecta aunque el dron destruya el radar
         if (drone instanceof LargoAlcance) {
             ((LargoAlcance) drone).setDireccion(direccion);
         }
@@ -264,27 +316,57 @@ public class Partida {
         for (Coordenada c : celdas) {
             ResultadoImpacto resultado = mapaRival.recibirImpacto(c.getX(), c.getY());
             j.revelar(c.getX(), c.getY());   //toda celda atacada se revela para el atacante
-            if (resultado == ResultadoImpacto.DESTRUIDA) {
+            if (resultado == ResultadoImpacto.AGUA) {
+                j.sumarScore(PUNTOS_VACIO);
+            } else if (resultado == ResultadoImpacto.DESTRUIDA) {
                 j.sumarImpacto();
-                String estructura = mapaRival.getCelda(c.getX(), c.getY()).getTipo().getComando();
+                j.sumarScore(PUNTOS_ESTRUCTURA);
+                TipoEstructura tipoCaido = mapaRival.getCelda(c.getX(), c.getY()).getTipo();
+                String estructura = tipoCaido.getComando();
                 destruidas += (destruidas.isEmpty() ? "" : ", ") + estructura + " " + c;
-                evento(j, "ESTRUCTURA_DESTRUIDA", "¡Destruiste una estructura del rival: " + estructura + " en " + c + "!");
-                evento(rival, "ESTRUCTURA_PERDIDA", "Perdiste tu " + estructura + " en " + c + ".");
+                avisarDestruccion(j, rival, tipoCaido, c);
             }
         }
 
         //notificar
         String donde = drone.usaObjetivo() ? " en (" + x + "," + y + ")" : "";
         String detalle = drone.getDetalle().isEmpty() ? "" : " [" + drone.getDetalle() + "]";
-        String texto = drone.getNombre() + donde + detalle + ": impactó " + celdas.size() + " celda(s) " + lista(celdas) + ". ";
+        String texto = drone.getNombre() + donde + " (poder " + drone.getPoder() + ")" + detalle
+                + ": impactó " + celdas.size() + " celda(s) " + lista(celdas) + ". ";
         texto += destruidas.isEmpty() ? "No destruyó nada." : "Destruyó: " + destruidas + ".";
-        texto += " Energía: " + j.getEnergia() + ".";
+        texto += " Energía: " + j.getEnergia() + ". Drones este turno: " + j.getDronesEsteTurno() + "/" + maxDrones + ".";
         avisar(j, texto);
+        if (radarRival) {
+            String hacia = drone.usaObjetivo() ? "hacia (" + x + "," + y + ")" : "hacia celdas al azar";
+            evento(rival, "RADAR_DETECTA", "Tu radar detecta un dron enemigo: " + drone.getNombre() + " " + hacia + ".");
+        }
         evento(rival, "ATACADO", "Te atacaron con " + drone.getNombre() + " en " + lista(celdas) + ".");
         if (j.getEnergia() < RegistroDrones.costoMinimo()) {
             avisar(j, "Ya no le alcanza para ningún dron: puede hacer scan o pass.");
         }
         estadoCambio();
+    }
+
+    //los avisos de una estructura destruida; si era el último cuartel o un depósito, se explica qué cambia
+    private void avisarDestruccion(Jugador atacante, Jugador rival, TipoEstructura tipo, Coordenada c) {
+        String paraAtacante = "¡Has destruido una estructura enemiga! " + nombreBonito(tipo) + " en " + c + ".";
+        String paraRival = "Perdiste tu " + tipo.getComando() + " en " + c + ".";
+        if (tipo == TipoEstructura.CUARTEL && !rival.puedeEnviar()) {
+            paraAtacante += " Se quedó sin cuarteles.";
+            paraRival = "Perdiste tu último cuartel en " + c + ". Reconstrúyalo con place cuartel x y ("
+                    + GameConfig.getInstance().getCostoReconstruirCuartel() + " de energía).";
+        } else if (tipo == TipoEstructura.DEPOSITO) {
+            paraAtacante += " Sus drones pierden poder.";
+            paraRival = "Perdiste un depósito en " + c + ": el poder de tus drones baja a " + rival.getPoder() + ".";
+        }
+        evento(atacante, "ESTRUCTURA_DESTRUIDA", paraAtacante);
+        evento(rival, "ESTRUCTURA_PERDIDA", paraRival);
+    }
+
+    //"cuartel" -> "Cuartel", "deposito" -> "Depósito"
+    private String nombreBonito(TipoEstructura tipo) {
+        String n = tipo == TipoEstructura.DEPOSITO ? "depósito" : tipo.getComando();
+        return Character.toUpperCase(n.charAt(0)) + n.substring(1);
     }
 
     // ======== Batalla: scan ========
@@ -324,10 +406,8 @@ public class Partida {
         }
         //notificar (el rival no se entera: escanear es espiar)
         avisar(j, "Scan en (" + x + "," + y + "): " + reveladas + " celdas reveladas. "
-                + (encontradas.isEmpty() ? "No se detectaron estructuras. " : "") + "Energía: " + j.getEnergia() + ".");
-        if (!encontradas.isEmpty()) {
-            evento(j, "RADAR_DETECTA", "Tu radar detectó: " + encontradas + ".");
-        }
+                + (encontradas.isEmpty() ? "No se detectaron estructuras." : "Estructuras detectadas: " + encontradas + ".")
+                + " Energía: " + j.getEnergia() + ".");
         estadoCambio();
     }
 
@@ -383,6 +463,7 @@ public class Partida {
         turno = (turno + 1) % jugadores.size();
         Jugador nuevo = jugadores.get(turno);
         nuevo.recargar();
+        nuevo.reiniciarDrones();
         evento(nuevo, "TURNO", "Es tu turno (" + segundos() + " s). Energía: " + nuevo.getEnergia());
         Jugador otro = getRival(nuevo);
         if (otro != null) {
@@ -421,6 +502,7 @@ public class Partida {
      * él tiene reveladas (atacadas o escaneadas). Todo lo demás va como '?'.
      */
     public synchronized VistaJugador vistaPara(Jugador j) {
+        GameConfig config = GameConfig.getInstance();
         Jugador rival = getRival(j);
         Jugador enTurno = getJugadorEnTurno();
         Mapa propio = j.getMapa();
@@ -444,7 +526,8 @@ public class Partida {
         }
         return new VistaJugador(j.getNombre(), rival == null ? null : rival.getNombre(), fase.name(),
                 enTurno == null ? null : enTurno.getNombre(), enTurno == j, j.getEnergia(), j.isListo(),
-                segundos(), activas, j.getImpactos(), j.contarReveladas(), mapaPropio, mapaEnemigo);
+                segundos(), activas, j.getImpactos(), j.contarReveladas(), mapaPropio, mapaEnemigo,
+                j.getScore(), j.getPoder(), config.getTopeDepositos(), j.getDronesEsteTurno(), config.getMaxDronesPorTurno());
     }
 
     //cómo se dibuja una celda que se puede ver (destruida = la letra en minúscula)

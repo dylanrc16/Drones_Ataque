@@ -44,6 +44,15 @@ public class Mapa {
         return true;
     }
 
+    //reconstruir (en batalla): solo donde no hay una estructura activa; borra la ruina o el impacto
+    public boolean reconstruir(TipoEstructura tipo, int x, int y) {
+        if (tipo == null || !dentro(x, y)) return false;
+        Celda celda = celdas[y][x];
+        if (celda.tieneEstructuraActiva()) return false;
+        celda.reconstruir(tipo);
+        return true;
+    }
+
     public ResultadoImpacto recibirImpacto(int x, int y) {
         if (!dentro(x, y)) return ResultadoImpacto.FUERA;
         Celda celda = celdas[y][x];
