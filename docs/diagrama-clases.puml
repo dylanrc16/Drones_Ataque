@@ -1,0 +1,504 @@
+@startuml diagrama-clases
+' Diagrama de clases de Drone Attack (Proyecto III, POO, TEC).
+' Se genera con PlantUML (el -D sube el tope de 4096 px, si no el PNG sale cortado):
+'   java -DPLANTUML_LIMIT_SIZE=16384 -jar plantuml.jar -charset UTF-8 -tpng -tsvg docs/diagrama-clases.puml
+' (smetana: el motor de dibujo que trae PlantUML, no hace falta instalar Graphviz)
+!pragma layout smetana
+
+skinparam classAttributeIconSize 0
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam linetype ortho
+skinparam nodesep 40
+skinparam ranksep 60
+skinparam defaultFontName Arial
+skinparam classFontSize 13
+skinparam classBackgroundColor #FDFDF8
+skinparam classBorderColor #555555
+skinparam packageBorderColor #888888
+skinparam noteBackgroundColor #FFF7D6
+skinparam noteBorderColor #C9A227
+
+title Drone Attack - Diagrama de clases\n(paquete base com.mycompany.dron_attack)
+
+' ============================================================ config
+package config {
+  class GameConfig <<Singleton>> {
+    + {static} ARCHIVO : String = "dronattack.properties"
+    - {static} instancia : GameConfig
+    - tamanoMapa : int = 10
+    - energiaInicial : int = 40
+    - energiaPorTurno : int = 30
+    - energiaMaxima : int = 60
+    - costoBomb, costoExplosive, costoSniper, costoMultiShot : int
+    - costoScan : int = 5
+    - alcanceSniper : int = 6
+    - precisionSniper : double = 0.8
+    - maxEstructuras : int = 8
+    - segundosPorTurno : int = 60
+    - maxDronesPorTurno : int = 3
+    - topeDepositos : int = 3
+    - costoReconstruirCuartel : int = 40
+    - maxTurnos : int = 60
+    - GameConfig()
+    + {static} getInstance() : GameConfig  {synchronized}
+    - cargar(ruta : String) : void
+    + getXxx() : (un getter por valor)
+  }
+}
+
+' ============================================================ modelo
+package modelo {
+  class Partida {
+    + {static} MAX_JUGADORES : int = 2
+    + {static} PUNTOS_ESTRUCTURA : int = 100
+    + {static} PUNTOS_VACIO : int = 10
+    - jugadores : ArrayList<Jugador>
+    - escucha : EscuchaPartida
+    - fase : Fase
+    - turno : int
+    - reloj : Timer
+    - turnosJugados : int
+    + agregarJugador(j : Jugador) : String
+    + quitarJugador(j : Jugador) : void
+    + colocar(j : Jugador, tipo : String, x : int, y : int) : void
+    + listo(j : Jugador) : void
+    + enviar(j : Jugador, tipo : String, x : Integer, y : Integer, dir : String) : void
+    + escanear(j : Jugador, x : int, y : int) : void
+    + pasar(j : Jugador) : void
+    + rendirse(j : Jugador) : void
+    + cambiarTurno() : void
+    + vistaPara(j : Jugador) : VistaJugador
+    + getRival(j : Jugador) : Jugador
+    + esSuTurno(j : Jugador) : boolean
+    - reconstruirCuartel(j : Jugador, x : int, y : int) : void
+    - terminar(ganador : Jugador, motivo : String) : void
+    - terminarPorScore() : void
+  }
+  note right of Partida
+    Árbitro de la partida (vive en el servidor).
+    Sus métodos públicos son synchronized y siguen
+    el orden: validar -> actuar -> notificar.
+  end note
+
+  class Jugador {
+    - nombre : String
+    - mapa : Mapa
+    - revelado : boolean[][]
+    - energia : int
+    - impactos : int
+    - listo : boolean
+    - score : int
+    - dronesEsteTurno : int
+    + puedeEnviar() : boolean
+    + puedeEscanear() : boolean
+    + tieneTorre() : boolean
+    + getPoder() : int
+    + tieneUnaDeCada() : boolean
+    + gastar(costo : int) : boolean
+    + recargar() : void
+    + sumarScore(puntos : int) : void
+    + contarDron() : void
+    + revelar(x : int, y : int) : void
+    + ocultar(x : int, y : int) : void
+    + revelarTodo() : void
+  }
+
+  class Mapa {
+    - tamano : int
+    - celdas : Celda[][]
+    + dentro(x : int, y : int) : boolean
+    + getCelda(x : int, y : int) : Celda
+    + colocar(tipo : TipoEstructura, x : int, y : int) : boolean
+    + reconstruir(tipo : TipoEstructura, x : int, y : int) : boolean
+    + recibirImpacto(x : int, y : int) : ResultadoImpacto
+    + contarActivas(tipo : TipoEstructura) : int
+    + todoDestruido() : boolean
+  }
+
+  class Celda {
+    - tipo : TipoEstructura
+    - impactada : boolean
+    - destruida : boolean
+    + estaVacia() : boolean
+    + tieneEstructuraActiva() : boolean
+  }
+
+  class Coordenada {
+    - x : int
+    - y : int
+  }
+
+  enum TipoEstructura {
+    CUARTEL
+    RADAR
+    TORRE
+    DEPOSITO
+    - letra : char
+    - comando : String
+    + {static} desdeTexto(t : String) : TipoEstructura
+  }
+
+  enum Fase {
+    ESPERANDO
+    PREPARACION
+    BATALLA
+    TERMINADA
+  }
+
+  enum ResultadoImpacto {
+    AGUA
+    DESTRUIDA
+    YA_IMPACTADA
+  }
+
+  interface EscuchaPartida {
+    + avisar(j : Jugador, texto : String) : void
+    + evento(j : Jugador, tipo : String, texto : String) : void
+    + estadoCambio() : void
+    + finPartida(ganador : Jugador, motivo : String) : void
+  }
+}
+
+' ============================================================ drones
+package drones {
+  abstract class Drone {
+    - nombre : String
+    - costo : int
+    # poder : int = 1
+    # detalle : String
+    + getCosto() : int
+    + setPoder(poder : int) : void
+    + usaObjetivo() : boolean
+    + {abstract} getCeldasAfectadas(x : int, y : int, mapa : Mapa) : List<Coordenada>
+    # {static} vecinas(x : int, y : int, mapa : Mapa) : List<Coordenada>
+  }
+
+  class BombDrone {
+    - falla : double
+    + getCeldasAfectadas(...) : List<Coordenada>
+  }
+  class ExplosiveDrone {
+    + getCeldasAfectadas(...) : List<Coordenada>
+  }
+  class SniperDrone {
+    - alcance : int
+    - precision : double
+    - direccion : Direccion
+    + getPrecision() : double
+    + getAlcance() : int
+    + setDireccion(d : Direccion) : void
+    + getCeldasAfectadas(...) : List<Coordenada>
+  }
+  class MultiShotDrone {
+    + getDisparos() : int
+    + usaObjetivo() : boolean
+    + getCeldasAfectadas(...) : List<Coordenada>
+  }
+
+  interface LargoAlcance {
+    + getAlcance() : int
+    + setDireccion(d : Direccion) : void
+  }
+  note bottom of LargoAlcance
+    Partida exige torre si
+    drone instanceof LargoAlcance
+  end note
+
+  enum Direccion {
+    ARRIBA
+    ABAJO
+    IZQUIERDA
+    DERECHA
+    - dx : int
+    - dy : int
+  }
+
+  abstract class CreadorDrone <<Factory Method>> {
+    + {abstract} crearDrone() : Drone
+  }
+  class CreadorBomb {
+    + crearDrone() : Drone
+  }
+  class CreadorExplosive {
+    + crearDrone() : Drone
+  }
+  class CreadorSniper {
+    + crearDrone() : Drone
+  }
+  class CreadorMultiShot {
+    + crearDrone() : Drone
+  }
+
+  class RegistroDrones {
+    - {static} CREADORES : Map<String, CreadorDrone>
+    + {static} get(tipo : String) : CreadorDrone
+    + {static} tipos() : Set<String>
+    + {static} costoMinimo() : int
+  }
+}
+
+' ============================================================ red
+package red {
+  package models {
+    class Mensaje <<Serializable>> {
+      + tipo : String
+      + parametros : String[]
+      + objeto : Serializable
+    }
+    class VistaJugador <<Serializable>> {
+      + {static} VACIA : char = '.'
+      + {static} AGUA : char = 'o'
+      + {static} OCULTA : char = '?'
+      - nombre, nombreRival, fase, turnoDe : String
+      - miTurno : boolean
+      - energia, impactos, zonasDescubiertas, score : int
+      - poder, dronesEsteTurno, maxDronesPorTurno : int
+      - estructurasActivas : LinkedHashMap<String, Integer>
+      - mapaPropio : char[][]
+      - mapaEnemigo : char[][]
+      + {static} esDestruida(c : char) : boolean
+      + {static} dibujar(mapa : char[][]) : String[]
+    }
+    note bottom of VistaJugador
+      Lo que ve UN jugador: el mapa del rival
+      va con '?' en lo oculto. Nunca se manda
+      el Mapa del rival al cliente.
+    end note
+  }
+
+  package servidor {
+    class ChatServer {
+      + {static} PORT : int = 8084
+      - serverSocket : ServerSocket
+      - threadServidores : ArrayList<ThreadServidor>
+      - partida : Partida  {volatile}
+      + broadcast(msg : Mensaje) : void
+      + enviarA(ts : ThreadServidor, msg : Mensaje) : void
+      + avisar(...) / evento(...) : void
+      + estadoCambio() : void
+      + finPartida(ganador : Jugador, motivo : String) : void
+    }
+    class ThreadConexiones {
+      - chatServer : ChatServer
+      + run() : void
+    }
+    class ThreadServidor {
+      - socket : Socket
+      - jugador : Jugador
+      - envio : HiloEnvio
+      + run() : void
+      - procesar(msg : Mensaje) : void
+      ~ terminarConexion() : void
+    }
+    class HiloEnvio {
+      - salida : ObjectOutputStream
+      - fila : LinkedList<Mensaje>
+      - estadoPendiente : Mensaje
+      + encolar(msg : Mensaje) : void
+      + ponerEstado(msg : Mensaje) : void
+      + terminar(ms : long) : void
+      + run() : void
+    }
+  }
+
+  package cliente {
+    class Cliente {
+      + {static} PORT : int = 8084
+      - socket : Socket
+      - threadCliente : ThreadCliente
+      - nombre : String
+      - escucha : EscuchaCliente
+      + conectarCliente(ip : String, nombre : String) : boolean
+      + enviar(msg : Mensaje) : void
+      + enviarChat(texto : String) : void
+      + cerrar() : void
+    }
+    class ThreadCliente {
+      - cliente : Cliente
+      - lectorDeObjetos : ObjectInputStream
+      + run() : void
+    }
+    interface EscuchaCliente {
+      + mostrarMensaje(texto : String) : void
+      + mostrarEstado(v : VistaJugador) : void
+      + mostrarEvento(tipo : String, texto : String) : void
+      + conexionRechazada(motivo : String) : void
+      + finPartida(ganador : String, motivo : String) : void
+    }
+  }
+}
+
+' ============================================================ comandos
+package comandos {
+  interface Comando <<Command>> {
+    + ejecutar() : void
+  }
+  interface Salida {
+    + escribir(texto : String) : void
+  }
+  class ParserComandos {
+    - cliente : Cliente
+    - salida : Salida
+    + parsear(linea : String) : Comando
+  }
+  note bottom of ParserComandos
+    Texto -> Comando. Si el texto está mal,
+    escribe el error en la consola.
+  end note
+  class ComandoConectar
+  class ComandoHelp
+  class ComandoStatus
+  class ComandoChat
+  class ComandoPlace
+  class ComandoListo
+  class ComandoSend
+  class ComandoScan
+  class ComandoPass
+  class ComandoSurrender
+}
+
+' ============================================================ vista
+package vista {
+  class VentanaJuego {
+    - areaSalida : JTextArea
+    - campoEntrada : JTextField
+    - historial : List<String>
+    - procesarEntrada() : void
+    + escribir(texto : String) : void
+  }
+  class EstadoCliente <<Subject>> {
+    - observadores : List<ObservadorEstado>
+    - vista : VistaJugador
+    + agregarObservador(o : ObservadorEstado) : void
+    + setVista(v : VistaJugador) : void
+    + notificarEvento(tipo : String, texto : String) : void
+    + notificarFin(ganador : String, motivo : String) : void
+  }
+  interface ObservadorEstado <<Observer>> {
+    + actualizar(v : VistaJugador) : void
+    + eventoRecibido(tipo : String, texto : String) : void
+    + finPartida(ganador : String, motivo : String) : void
+  }
+  class PanelEncabezado
+  class PanelEstado
+  class PanelNotificaciones
+  abstract class PanelMapa {
+    - mapa : char[][]
+    # {abstract} elegirMapa(v : VistaJugador) : char[][]
+  }
+  class PanelMapaPropio
+  class PanelMapaEnemigo
+  class PanelLeyenda
+  class BarraProgreso
+  class Tema <<utilidad>> {
+    + {static} colorEstructura(c : char) : Color
+    + {static} colorCelda(c : char) : Color
+  }
+  class Iconos <<utilidad>> {
+    + {static} dibujarCelda(g : Graphics2D, c : char, x : int, y : int, lado : int) : void
+    + {static} aviso(tipo : String, color : Color, lado : int) : Icon
+  }
+}
+
+class MainServidor {
+  + {static} main(args : String[]) : void
+}
+class MainCliente {
+  + {static} main(args : String[]) : void
+}
+
+' ============================================================ relaciones
+' --- modelo
+Partida "1" o-- "0..2" Jugador
+Partida --> "1" Fase
+Partida --> "0..1" EscuchaPartida : avisa >
+Jugador "1" *-- "1" Mapa
+Mapa "1" *-- "tamaño x tamaño" Celda
+Celda --> "0..1" TipoEstructura
+Mapa ..> ResultadoImpacto
+Partida ..> VistaJugador : crea >
+Partida ..> RegistroDrones : pide creador >
+Partida ..> Drone : usa >
+Partida ..> GameConfig
+
+' --- drones
+Drone <|-- BombDrone
+Drone <|-- ExplosiveDrone
+Drone <|-- SniperDrone
+Drone <|-- MultiShotDrone
+LargoAlcance <|.. SniperDrone
+SniperDrone --> "0..1" Direccion
+Drone ..> Coordenada
+Drone ..> Mapa
+CreadorDrone <|-- CreadorBomb
+CreadorDrone <|-- CreadorExplosive
+CreadorDrone <|-- CreadorSniper
+CreadorDrone <|-- CreadorMultiShot
+CreadorBomb ..> BombDrone : <<crea>>
+CreadorExplosive ..> ExplosiveDrone : <<crea>>
+CreadorSniper ..> SniperDrone : <<crea>>
+CreadorMultiShot ..> MultiShotDrone : <<crea>>
+RegistroDrones "1" o-- "4" CreadorDrone
+CreadorDrone ..> GameConfig
+
+' --- red (servidor)
+EscuchaPartida <|.. ChatServer
+ChatServer "1" --> "1" Partida
+ChatServer "1" *-- "1" ThreadConexiones
+ChatServer "1" o-- "0..2" ThreadServidor
+ThreadServidor "1" *-- "1" HiloEnvio
+ThreadServidor --> "0..1" Jugador
+ThreadServidor ..> Mensaje
+HiloEnvio ..> Mensaje
+Mensaje ..> VistaJugador : objeto
+
+' --- red (cliente)
+Cliente "1" *-- "1" ThreadCliente
+Cliente --> "0..1" EscuchaCliente
+ThreadCliente ..> Mensaje
+
+' --- comandos
+Comando <|.. ComandoConectar
+Comando <|.. ComandoHelp
+Comando <|.. ComandoStatus
+Comando <|.. ComandoChat
+Comando <|.. ComandoPlace
+Comando <|.. ComandoListo
+Comando <|.. ComandoSend
+Comando <|.. ComandoScan
+Comando <|.. ComandoPass
+Comando <|.. ComandoSurrender
+ParserComandos ..> Comando : <<crea>>
+ParserComandos --> Cliente
+ParserComandos --> Salida
+
+' --- vista
+Salida <|.. VentanaJuego
+EscuchaCliente <|.. VentanaJuego
+VentanaJuego *-- "1" EstadoCliente
+VentanaJuego *-- "1" ParserComandos
+VentanaJuego --> "1" Cliente
+EstadoCliente "1" o-- "*" ObservadorEstado
+ObservadorEstado <|.. PanelEncabezado
+ObservadorEstado <|.. PanelEstado
+ObservadorEstado <|.. PanelNotificaciones
+ObservadorEstado <|.. PanelMapa
+PanelMapa <|-- PanelMapaPropio
+PanelMapa <|-- PanelMapaEnemigo
+VentanaJuego *-- PanelEncabezado
+VentanaJuego *-- PanelEstado
+VentanaJuego *-- PanelNotificaciones
+VentanaJuego *-- PanelMapaPropio
+VentanaJuego *-- PanelMapaEnemigo
+VentanaJuego *-- PanelLeyenda
+PanelEstado *-- BarraProgreso
+PanelMapa ..> Iconos
+Iconos ..> Tema
+
+' --- main
+MainServidor ..> ChatServer : <<crea>>
+MainCliente ..> VentanaJuego : <<crea>>
+MainCliente ..> Cliente : <<crea>>
+
+@enduml

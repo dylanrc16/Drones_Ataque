@@ -154,7 +154,7 @@ Servidor → Cliente:
 8. [x] Observer: paneles y notificaciones.
 9. [x] Interfaz gráfica: tema oscuro, encabezado con turno y tiempo, mapas dibujados, historial.
 10. [x] Efectos de las estructuras, fin del juego y `surrender`.
-11. [ ] Pruebas en 2 computadoras + diagrama de clases final.
+11. [ ] Pruebas en 2 computadoras + diagrama de clases final (diagrama listo en `docs/diagrama-clases.puml`, `.png` y `.svg`; falta la prueba en 2 PCs).
 
 - Todo se sigue controlando por comandos (nada con mouse ni botones).
 
