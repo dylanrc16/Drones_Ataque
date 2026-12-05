@@ -16,4 +16,7 @@ public interface EscuchaPartida {
 
     // algo cambió en la partida: hay que mandarle a cada jugador su VistaJugador nueva
     void estadoCambio();
+
+    // la partida terminó: ganador (null = empate) y por qué. El servidor manda FIN y desconecta a los dos
+    void finPartida(Jugador ganador, String motivo);
 }

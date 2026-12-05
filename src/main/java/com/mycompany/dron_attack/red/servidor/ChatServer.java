@@ -22,6 +22,9 @@ import java.util.Collections;
  * Orden de candados (para no tener deadlock): Partida -> ChatServer.
  * ChatServer NUNCA llama a la Partida mientras tiene su propio candado.
  *
+ * Cuando una partida termina, manda FIN a los dos, los desconecta y crea una
+ * Partida nueva para los siguientes dos jugadores (el servidor sigue abierto).
+ *
  * Basado en el ChatServer de Zombie Escape.
  *
  * @author dylnr
@@ -32,7 +35,8 @@ public class ChatServer implements EscuchaPartida {
     ServerSocket serverSocket;
     private final ArrayList<ThreadServidor> threadServidores = new ArrayList<>();
     private ThreadConexiones threadConexiones;
-    private final Partida partida;
+    //volatile: al terminar una partida se cambia por una nueva y los demás hilos tienen que verla
+    private volatile Partida partida;
 
     public ChatServer() {
         partida = new Partida(this);
@@ -161,6 +165,31 @@ public class ChatServer implements EscuchaPartida {
             msg.objeto = partida.vistaPara(j);
             ts.ponerEstado(msg);   //si la anterior no había salido, el cartero manda solo esta
         }
+    }
+
+    //FIN [ganador ("" si es empate), motivo] a los dos; después se cierran sus conexiones
+    //(en otro hilo: aquí se tiene el candado de la Partida y cerrar espera a que salga lo pendiente)
+    @Override
+    public void finPartida(Jugador ganador, String motivo) {
+        String nombreGanador = ganador == null ? "" : ganador.getNombre();
+        log("Fin de la partida. " + (ganador == null ? "Empate" : "Ganó " + nombreGanador) + ". " + motivo);
+        ArrayList<ThreadServidor> aCerrar = new ArrayList<>();
+        for (Jugador j : partida.getJugadores()) {
+            ThreadServidor ts = buscar(j);
+            if (ts == null) continue;
+            Mensaje fin = new Mensaje("FIN", 2);
+            fin.parametros[0] = nombreGanador;
+            fin.parametros[1] = motivo;
+            enviarA(ts, fin);
+            aCerrar.add(ts);
+        }
+        partida = new Partida(this);   //la siguiente pareja ya juega en una partida nueva
+        log("Partida nueva: esperando a los " + Partida.MAX_JUGADORES + " jugadores...");
+        new Thread(() -> {
+            for (ThreadServidor ts : aCerrar) {
+                ts.terminarConexion();
+            }
+        }, "cerrar-partida").start();
     }
 
     @Override

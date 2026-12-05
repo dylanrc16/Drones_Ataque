@@ -58,6 +58,8 @@ public class ParserComandos {
                 return conectado() ? new ComandoPass(cliente) : null;
             case "scan":
                 return parsearScan(resto);
+            case "surrender":
+                return conectado() ? new ComandoSurrender(cliente) : null;
             case "status":
                 return new ComandoStatus(estado, salida);
             default:

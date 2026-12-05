@@ -31,6 +31,8 @@ public class PanelEncabezado extends JPanel implements ObservadorEstado {
     private int segundosRestantes;
     private int segundosPorTurno = GameConfig.getInstance().getSegundosPorTurno();
     private boolean enBatalla;
+    private String miNombre;
+    private boolean terminada;   //mientras se muestra el resultado, las vistas no lo tapan
 
     public PanelEncabezado() {
         super(new BorderLayout(20, 0));
@@ -68,6 +70,9 @@ public class PanelEncabezado extends JPanel implements ObservadorEstado {
 
     @Override
     public void actualizar(VistaJugador v) {
+        miNombre = v.getNombre();
+        if (terminada && "TERMINADA".equals(v.getFase())) return;   //la vista final no tapa el resultado
+        terminada = false;   //llegó una partida nueva
         segundosPorTurno = v.getSegundosPorTurno();
         lblJugadores.setText(v.getNombre() + "   vs   "
                 + (v.getNombreRival() == null ? "(esperando rival)" : v.getNombreRival()));
@@ -90,6 +95,26 @@ public class PanelEncabezado extends JPanel implements ObservadorEstado {
         } else if (!reloj.isRunning()) {
             reiniciarReloj();   //primera vista de la batalla
         }
+    }
+
+    //FIN: el resultado en grande, en lugar del turno
+    @Override
+    public void finPartida(String ganador, String motivo) {
+        terminada = true;
+        enBatalla = false;
+        reloj.stop();
+        barraTiempo.setVisible(false);
+        if (ganador == null || ganador.isEmpty()) {
+            lblTurno.setText("EMPATE");
+            lblTurno.setForeground(Tema.AMARILLO);
+        } else if (ganador.equalsIgnoreCase(miNombre)) {
+            lblTurno.setText("¡GANASTE!");
+            lblTurno.setForeground(Tema.VERDE);
+        } else {
+            lblTurno.setText("PERDISTE");
+            lblTurno.setForeground(Tema.ROJO);
+        }
+        lblFase.setText("Fin: " + motivo);
     }
 
     //cada cambio de turno reinicia la cuenta regresiva

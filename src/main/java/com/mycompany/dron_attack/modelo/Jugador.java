@@ -100,6 +100,13 @@ public class Jugador {
         if (mapa.dentro(x, y)) revelado[y][x] = true;
     }
 
+    //al terminar la partida se le muestra toda la base del rival
+    public void revelarTodo() {
+        for (boolean[] fila : revelado) {
+            java.util.Arrays.fill(fila, true);
+        }
+    }
+
     //vuelve a poner niebla (cuando el rival reconstruye su cuartel en esa celda)
     public void ocultar(int x, int y) {
         if (mapa.dentro(x, y)) revelado[y][x] = false;

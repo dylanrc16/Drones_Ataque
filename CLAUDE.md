@@ -68,7 +68,7 @@ Servidor → Cliente:
 | `INFO` | [0] texto (resultado de una acción o un error, solo para ese cliente) |
 | `EVENTO` | [0] tipo (ATACADO, ESTRUCTURA_PERDIDA, ESTRUCTURA_DESTRUIDA, RADAR_DETECTA, TURNO), [1] texto |
 | `RECHAZO` | [0] motivo (y el servidor cierra la conexión) |
-| `FIN` | [0] ganador, [1] motivo |
+| `FIN` | [0] ganador ("" = empate), [1] motivo |
 
 - `help` y `status` se resuelven en el cliente; no viajan al servidor.
 - El servidor **valida todo**: `parseInt` protegido, coordenadas dentro del mapa, fase, turno y energía.
@@ -121,6 +121,11 @@ Servidor → Cliente:
   batalla con `place cuartel x y` por `costoReconstruirCuartel` (40). Esa celda vuelve a la niebla del rival.
 - Máximo de drones por jugador: `maxDronesPorTurno` (3) por turno.
 - Score: +100 por estructura destruida, +10 por celda vacía atacada.
+- Fin: gana quien destruye todas las estructuras del rival, o el rival hace `surrender` (en
+  preparación o batalla, sea o no su turno), o el rival se desconecta (en preparación o batalla).
+  Si se llega a `maxTurnos` (60, sumando los dos), gana el de más score; con el mismo score, empate.
+  Al terminar, cada uno ve la base completa del rival, el servidor manda `FIN` y desconecta a los
+  dos, y crea una `Partida` nueva (el servidor sigue abierto para otra partida).
 - `move droneId x y` aparece en Command, pero no se define cómo funciona. Supuesto: queda fuera.
 - La torre es necesaria para "drones de largo alcance". Supuesto: solo para el Sniper.
 - Sniper: parte de (x,y) y avanza hasta 6 celdas en la dirección; golpea la PRIMERA estructura
@@ -147,7 +152,7 @@ Servidor → Cliente:
 7. [x] `scan` + niebla de guerra (`VistaJugador` por jugador).
 8. [x] Observer: paneles y notificaciones.
 9. [x] Interfaz gráfica: tema oscuro, encabezado con turno y tiempo, mapas dibujados, historial.
-10. [ ] Efectos de las estructuras, fin del juego y `surrender`.
+10. [x] Efectos de las estructuras, fin del juego y `surrender`.
 11. [ ] Pruebas en 2 computadoras + diagrama de clases final.
 
 - Todo se sigue controlando por comandos (nada con mouse ni botones).

@@ -219,6 +219,19 @@ public class VentanaJuego extends JFrame implements Salida, EscuchaCliente {
         SwingUtilities.invokeLater(() -> estado.notificarEvento(tipo, texto));
     }
 
+    //FIN: se anuncia en la consola y los paneles (el encabezado muestra ¡GANASTE! / PERDISTE / EMPATE)
+    @Override
+    public void finPartida(String ganador, String motivo) {
+        String nombre = cliente.getNombre();
+        String resultado = ganador == null || ganador.isEmpty() ? "EMPATE"
+                : ganador.equalsIgnoreCase(nombre) ? "¡GANASTE!" : "PERDISTE (ganó " + ganador + ")";
+        escribir("==================================================");
+        escribir("  FIN DE LA PARTIDA: " + resultado);
+        escribir("  " + motivo);
+        escribir("==================================================");
+        SwingUtilities.invokeLater(() -> estado.notificarFin(ganador, motivo));
+    }
+
     @Override
     public void conexionRechazada(String motivo) {
         cliente.cerrar();

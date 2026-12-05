@@ -12,5 +12,6 @@ public interface EscuchaCliente {
     void mostrarMensaje(String texto);        // chat o aviso del servidor
     void mostrarEstado(VistaJugador vista);   // llegó una vista nueva de la partida (ESTADO)
     void mostrarEvento(String tipo, String texto);   // algo pasó en la partida (EVENTO): TURNO, ATACADO...
-    void conexionRechazada(String motivo);    // el servidor no lo dejó entrar (nombre repetido, partida llena...)
+    void conexionRechazada(String motivo);
+    void finPartida(String ganador, String motivo);   // FIN: ganador ("" = empate) y por qué; después el servidor desconecta    // el servidor no lo dejó entrar (nombre repetido, partida llena...)
 }

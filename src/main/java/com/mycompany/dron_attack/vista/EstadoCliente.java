@@ -41,6 +41,13 @@ public class EstadoCliente {
         }
     }
 
+    //terminó la partida: se avisa a todos
+    public void notificarFin(String ganador, String motivo) {
+        for (ObservadorEstado o : observadores) {
+            o.finPartida(ganador, motivo);
+        }
+    }
+
     //llegó un evento del servidor: se avisa a todos
     public void notificarEvento(String tipo, String texto) {
         for (ObservadorEstado o : observadores) {

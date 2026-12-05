@@ -36,6 +36,7 @@ public class Partida {
     //si cuando se cumple el tiempo sigue siendo el MISMO turno
     private final Timer reloj = new Timer("reloj-turnos", true);   //daemon: no impide cerrar el programa
     private int numeroTurno;
+    private int turnosJugados;   //turnos terminados (de los dos): para el límite maxTurnos
 
     //sin escucha: para probar el modelo solo (no avisa nada)
     public Partida() {
@@ -80,16 +81,57 @@ public class Partida {
         return null;
     }
 
-    //si alguien se va en plena partida, se termina (el ganador se anuncia en el paso 9);
-    //si se va antes de la batalla, se vuelve a esperar a otro jugador
+    //si alguien se va con la partida ya armada (preparación o batalla), gana el otro;
+    //si se va mientras esperaba rival, solo se quita
     public synchronized void quitarJugador(Jugador j) {
-        if (!jugadores.remove(j)) return;
-        if (fase == Fase.BATALLA) {
-            fase = Fase.TERMINADA;
-        } else if (fase == Fase.PREPARACION) {
-            fase = Fase.ESPERANDO;
+        if (!jugadores.contains(j)) return;
+        if (fase == Fase.PREPARACION || fase == Fase.BATALLA) {
+            terminar(getRival(j), j.getNombre() + " se desconectó.");   //antes de quitarlo: la vista final necesita su mapa
         }
-        estadoCambio();
+        jugadores.remove(j);
+        if (fase != Fase.TERMINADA) estadoCambio();
+    }
+
+    // ======== Fin de la partida ========
+
+    //SURRENDER: se rinde (en preparación o batalla, sea o no su turno). Gana el rival
+    public synchronized void rendirse(Jugador j) {
+        if (fase == Fase.TERMINADA) {
+            avisar(j, "La partida ya terminó.");
+            return;
+        }
+        Jugador rival = getRival(j);
+        if (rival == null) {
+            avisar(j, "Todavía no hay rival: no hay partida que rendir.");
+            return;
+        }
+        terminar(rival, j.getNombre() + " se rindió.");
+    }
+
+    /**
+     * Termina la partida: detiene el reloj, le muestra a cada uno la base completa
+     * del rival y avisa al servidor (que manda FIN y desconecta a los dos).
+     * ganador == null es empate.
+     */
+    private void terminar(Jugador ganador, String motivo) {
+        if (fase == Fase.TERMINADA) return;
+        fase = Fase.TERMINADA;
+        numeroTurno++;    //si el reloj de este turno se cumple después, ya no hace nada
+        reloj.cancel();   //esta partida ya no necesita reloj (el servidor crea una nueva)
+        for (Jugador j : jugadores) {
+            j.revelarTodo();
+        }
+        estadoCambio();   //la vista final, con todo revelado
+        if (escucha != null) escucha.finPartida(ganador, motivo);
+    }
+
+    //al llegar a maxTurnos gana el de más score; si empatan, es empate
+    private void terminarPorScore() {
+        Jugador a = jugadores.get(0);
+        Jugador b = jugadores.get(1);
+        Jugador ganador = a.getScore() > b.getScore() ? a : b.getScore() > a.getScore() ? b : null;
+        terminar(ganador, "Se llegó al límite de " + turnosJugados + " turnos. Score: "
+                + a.getNombre() + " " + a.getScore() + ", " + b.getNombre() + " " + b.getScore() + ".");
     }
 
     //el otro jugador (null si todavía no hay)
@@ -341,6 +383,10 @@ public class Partida {
             evento(rival, "RADAR_DETECTA", "Tu radar detecta un dron enemigo: " + drone.getNombre() + " " + hacia + ".");
         }
         evento(rival, "ATACADO", "Te atacaron con " + drone.getNombre() + " en " + lista(celdas) + ".");
+        if (mapaRival.todoDestruido()) {
+            terminar(j, j.getNombre() + " destruyó todas las estructuras de " + rival.getNombre() + ".");
+            return;
+        }
         if (j.getEnergia() < RegistroDrones.costoMinimo()) {
             avisar(j, "Ya no le alcanza para ningún dron: puede hacer scan o pass.");
         }
@@ -460,6 +506,12 @@ public class Partida {
     //pasa el turno al rival, le recarga la energía y le avisa a los dos
     public synchronized void cambiarTurno() {
         if (fase != Fase.BATALLA) return;
+        turnosJugados++;
+        int maxTurnos = GameConfig.getInstance().getMaxTurnos();
+        if (maxTurnos > 0 && turnosJugados >= maxTurnos) {
+            terminarPorScore();
+            return;
+        }
         turno = (turno + 1) % jugadores.size();
         Jugador nuevo = jugadores.get(turno);
         nuevo.recargar();

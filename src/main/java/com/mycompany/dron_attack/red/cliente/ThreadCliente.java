@@ -8,7 +8,6 @@ import java.net.Socket;
 
 /**
  * Hilo que escucha al servidor y le pasa lo que llega a la EscuchaCliente.
- * FIN se agrega en el paso 9.
  *
  * Basado en el ThreadCliente de Zombie Escape.
  *
@@ -16,6 +15,7 @@ import java.net.Socket;
  */
 public class ThreadCliente extends Thread {
     private boolean isRunning = true;
+    private boolean finRecibido;   //después del FIN, que se cierre la conexión es lo normal
     private final Cliente cliente;
     private final ObjectInputStream lectorDeObjetos;
 
@@ -45,6 +45,10 @@ public class ThreadCliente extends Thread {
                 } else if (msg.tipo.equals("EVENTO")) {
                     //algo que pasó en la partida: [0] tipo (TURNO, ATACADO...), [1] texto
                     escucha.mostrarEvento(msg.parametros[0], msg.parametros[1]);
+                } else if (msg.tipo.equals("FIN")) {
+                    //terminó la partida; enseguida el servidor cierra la conexión
+                    finRecibido = true;
+                    escucha.finPartida(msg.parametros[0], msg.parametros[1]);
                 } else if (msg.tipo.equals("RECHAZO")) {
                     //no nos dejaron entrar: el servidor cierra la conexión
                     isRunning = false;
@@ -55,7 +59,11 @@ public class ThreadCliente extends Thread {
                 isRunning = false;
                 cliente.cerrar();   //así isConectado() da false y se puede volver a usar connect
                 EscuchaCliente escucha = cliente.getEscucha();
-                if (escucha != null) escucha.mostrarMensaje("[Servidor] Se perdió la conexión");
+                if (escucha != null) {
+                    escucha.mostrarMensaje(finRecibido
+                            ? "[Servidor] Desconectado. Para jugar otra partida: connect <ip> <nombre>"
+                            : "[Servidor] Se perdió la conexión");
+                }
             } catch (ClassNotFoundException ex) {
                 System.out.println("Llegó un objeto desconocido: " + ex.getMessage());
             }

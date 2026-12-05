@@ -78,6 +78,11 @@ public class PanelNotificaciones extends JPanel implements ObservadorEstado {
         agregarArriba(linea, color);
     }
 
+    @Override
+    public void finPartida(String ganador, String motivo) {
+        agregarArriba("Fin de la partida. " + motivo, Tema.AMARILLO);
+    }
+
     private void agregarArriba(String linea, Color color) {
         SimpleAttributeSet estiloHora = new SimpleAttributeSet();
         StyleConstants.setForeground(estiloHora, Tema.TEXTO_SUAVE);

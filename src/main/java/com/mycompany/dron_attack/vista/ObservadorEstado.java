@@ -19,4 +19,8 @@ public interface ObservadorEstado {
     // llegó un evento (TURNO, ATACADO, ...). default: el panel que no lo necesita no lo implementa
     default void eventoRecibido(String tipo, String texto) {
     }
+
+    // terminó la partida: ganador ("" = empate) y por qué. default: el panel que no lo necesita no lo implementa
+    default void finPartida(String ganador, String motivo) {
+    }
 }

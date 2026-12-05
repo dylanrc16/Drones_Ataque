@@ -40,6 +40,10 @@ public class PruebaReglas {
         public void estadoCambio() {
         }
 
+        @Override
+        public void finPartida(Jugador ganador, String motivo) {
+        }
+
         boolean hay(String nombre, String tipo, String parte) {
             for (String e : lista) {
                 if (e.startsWith(nombre + "|" + tipo + "|") && e.contains(parte)) return true;

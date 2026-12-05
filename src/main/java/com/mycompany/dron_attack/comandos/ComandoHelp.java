@@ -37,6 +37,7 @@ public class ComandoHelp implements Comando {
         salida.escribir("    Con 1 son los de arriba; con más: Bomb pega en vecinas, Explosive abarca más,");
         salida.escribir("    Sniper acierta más y MultiShot dispara más. Sin depósito hacen menos daño.");
         salida.escribir("  -- siempre --");
+        salida.escribir("  surrender                  rendirse (gana el rival)");
         salida.escribir("  chat <texto>               mandar un mensaje al rival (aunque no sea su turno)");
         salida.escribir("  status                     ver energía, turno, estructuras y los dos mapas");
         salida.escribir("  help                       mostrar esta ayuda");

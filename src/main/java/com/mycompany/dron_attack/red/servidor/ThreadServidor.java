@@ -113,6 +113,8 @@ public class ThreadServidor extends Thread {
             escanear(msg);
         } else if (msg.tipo.equals("PASS")) {
             chatServer.getPartida().pasar(jugador);
+        } else if (msg.tipo.equals("SURRENDER")) {
+            chatServer.getPartida().rendirse(jugador);
         } else {
             avisar("Comando desconocido para el servidor: " + msg.tipo);
         }
@@ -231,6 +233,20 @@ public class ThreadServidor extends Thread {
         rechazo.parametros[0] = motivo;
         chatServer.enviarA(this, rechazo);
         isRunning = false;
+    }
+
+    /**
+     * Al terminar la partida: deja salir lo pendiente (la vista final y el FIN)
+     * y cierra el socket. El ciclo de run() lo nota y el hilo termina.
+     */
+    void terminarConexion() {
+        isRunning = false;
+        if (envio != null) envio.terminar(2000);
+        try {
+            socket.close();
+        } catch (IOException ex) {
+            //ya estaba cerrado
+        }
     }
 
     //mensaje INFO solo para este cliente
