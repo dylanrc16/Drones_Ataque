@@ -46,22 +46,29 @@ public class BarraProgreso extends JComponent {
         g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         int w = getWidth();
         int h = getHeight();
-        int arco = h;
-
         g2.setColor(Tema.CELDA_VACIA);
-        g2.fillRoundRect(0, 0, w, h, arco, arco);
+        g2.fillRect(0, 0, w, h);
 
         int lleno = (int) Math.round((double) w * valor / maximo);
         if (lleno > 0) {
             g2.setColor(color);
-            g2.fillRoundRect(0, 0, Math.max(lleno, arco), h, arco, arco);
+            g2.fillRect(0, 0, lleno, h);
         }
+        g2.setColor(Tema.BORDE);
+        g2.drawRect(0, 0, w - 1, h - 1);
 
-        g2.setColor(Tema.TEXTO);
+        //el texto, con un contorno del color del fondo para que se lea sobre la parte llena
         g2.setFont(getFont());
         FontMetrics fm = g2.getFontMetrics();
         int x = (w - fm.stringWidth(texto)) / 2;
         int y = (h - fm.getHeight()) / 2 + fm.getAscent();
+        g2.setColor(Tema.FONDO);
+        for (int dx = -1; dx <= 1; dx++) {
+            for (int dy = -1; dy <= 1; dy++) {
+                if (dx != 0 || dy != 0) g2.drawString(texto, x + dx, y + dy);
+            }
+        }
+        g2.setColor(Tema.TEXTO);
         g2.drawString(texto, x, y);
         g2.dispose();
     }

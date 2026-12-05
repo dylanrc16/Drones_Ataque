@@ -59,7 +59,7 @@ public class PanelEncabezado extends JPanel implements ObservadorEstado {
 
         JPanel derecha = new JPanel(new GridLayout(2, 1, 0, 4));
         derecha.setOpaque(false);
-        derecha.setPreferredSize(new Dimension(260, 56));
+        derecha.setPreferredSize(new Dimension(330, 56));
         lblTurno.setFont(Tema.GRANDE);
         lblTurno.setForeground(Tema.TEXTO_SUAVE);
         barraTiempo.setVisible(false);
@@ -81,11 +81,11 @@ public class PanelEncabezado extends JPanel implements ObservadorEstado {
         if (v.getTurnoDe() == null) {
             lblTurno.setText(" ");
         } else if (v.isMiTurno()) {
-            lblTurno.setText("¡TU TURNO!");
+            lblTurno.setText("[ TU TURNO ]");
             lblTurno.setForeground(Tema.VERDE);
         } else {
-            lblTurno.setText("Turno de " + v.getTurnoDe());
-            lblTurno.setForeground(Tema.ROJO);
+            lblTurno.setText("[ TURNO DE " + v.getTurnoDe().toUpperCase() + " ]");
+            lblTurno.setForeground(Tema.ALERTA);
         }
 
         enBatalla = "BATALLA".equals(v.getFase());
@@ -105,14 +105,14 @@ public class PanelEncabezado extends JPanel implements ObservadorEstado {
         reloj.stop();
         barraTiempo.setVisible(false);
         if (ganador == null || ganador.isEmpty()) {
-            lblTurno.setText("EMPATE");
+            lblTurno.setText("[ EMPATE ]");
             lblTurno.setForeground(Tema.AMARILLO);
         } else if (ganador.equalsIgnoreCase(miNombre)) {
-            lblTurno.setText("¡GANASTE!");
+            lblTurno.setText("[ ¡GANASTE! ]");
             lblTurno.setForeground(Tema.VERDE);
         } else {
-            lblTurno.setText("PERDISTE");
-            lblTurno.setForeground(Tema.ROJO);
+            lblTurno.setText("[ PERDISTE ]");
+            lblTurno.setForeground(Tema.ALERTA);
         }
         lblFase.setText("Fin: " + motivo);
     }
@@ -138,8 +138,8 @@ public class PanelEncabezado extends JPanel implements ObservadorEstado {
     }
 
     private void pintarTiempo() {
-        barraTiempo.setColor(segundosRestantes <= 10 ? Tema.ROJO : Tema.ACENTO);
-        barraTiempo.setValores(segundosRestantes, segundosPorTurno, "Tiempo: " + segundosRestantes + " s");
+        barraTiempo.setColor(segundosRestantes <= 10 ? Tema.ALERTA : Tema.ACENTO.darker());
+        barraTiempo.setValores(segundosRestantes, segundosPorTurno, "TIEMPO " + segundosRestantes + " s");
     }
 
     private String textoFase(String fase, boolean listo) {

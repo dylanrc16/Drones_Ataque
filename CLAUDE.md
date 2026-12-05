@@ -103,10 +103,11 @@ Servidor → Cliente:
     estado NO se manda igual a todos (`vistaPara(jugador)` arma uno por jugador); tipos de mensaje nuevos.
 - `vista` (cliente): `EstadoCliente` es el Subject y los observers son `PanelEncabezado`
   (jugadores, turno y tiempo), `PanelEstado`, `PanelMapaPropio`, `PanelMapaEnemigo` y
-  `PanelNotificaciones`. `Tema` tiene los colores y letras de toda la ventana (tema oscuro, sin
-  estilo de terminal); los mapas se dibujan con `Graphics2D` y escalan con la ventana.
+  `PanelNotificaciones`. `Tema` tiene los colores y letras de toda la ventana (estilo militar: fondo gris oliva,
+  verde solo de acento, un color por estructura: cuartel caqui, radar cian, torre azul, depósito rojo; letra Consolas); los mapas se dibujan con `Graphics2D` y escalan con la ventana.
   `Iconos` dibuja cada celda (sin archivos de imagen): un ícono por estructura, su ruina con
   fuego cuando está destruida, un círculo tachado para el vacío y niebla para lo oculto.
+  `PanelNotificaciones` muestra tarjetas (franja de color, ícono de `Iconos.aviso`, título y detalle con hora).
   La consola tiene historial de comandos con las flechas arriba/abajo. Las actualizaciones que llegan
   desde el hilo del socket pasan por `SwingUtilities.invokeLater`.
 

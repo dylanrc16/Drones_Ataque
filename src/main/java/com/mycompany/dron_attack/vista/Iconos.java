@@ -32,16 +32,18 @@ public final class Iconos {
     private static final Color FUEGO = new Color(255, 140, 30);
     private static final Color FUEGO_CENTRO = new Color(255, 220, 80);
     private static final Color HUMO = new Color(200, 200, 200, 110);
-    private static final Color NIEBLA = new Color(220, 225, 235, 150);
+    private static final Color NIEBLA = new Color(110, 118, 112, 170);
 
     private Iconos() {
     }
 
-    /** Dibuja el fondo redondeado y el dibujo del símbolo en el cuadro (x, y, lado). */
+    /** Dibuja el fondo (cuadrado, con borde fino) y el dibujo del símbolo en el cuadro (x, y, lado). */
     public static void dibujarCelda(Graphics2D g2, char simbolo, int x, int y, int lado) {
-        int arco = Math.max(4, lado / 5);
         g2.setColor(Tema.colorCelda(simbolo));
-        g2.fillRoundRect(x, y, lado, lado, arco, arco);
+        g2.fillRect(x, y, lado, lado);
+        g2.setColor(Tema.bordeCelda(simbolo));
+        g2.setStroke(new BasicStroke(1f));
+        g2.drawRect(x, y, lado - 1, lado - 1);
         dibujar(g2, simbolo, x, y, lado);
     }
 
@@ -61,7 +63,7 @@ public final class Iconos {
                 case 'R':
                 case 'T':
                 case 'D':
-                    estructura(g, simbolo, simbolo == 'D' ? Tema.FONDO : Color.WHITE, Tema.colorCelda(simbolo));
+                    estructura(g, simbolo, Tema.colorEstructura(simbolo), Tema.colorCelda(simbolo));
                     break;
                 case VistaJugador.AGUA:
                     nada(g);
@@ -97,6 +99,110 @@ public final class Iconos {
                 return lado;
             }
         };
+    }
+
+    // ===================== íconos de las notificaciones =====================
+
+    /**
+     * Un Icon para una notificación según su tipo (ATACADO, ESTRUCTURA_PERDIDA,
+     * ESTRUCTURA_DESTRUIDA, RADAR_DETECTA, TURNO o FIN), dibujado de ese color.
+     */
+    public static Icon aviso(String tipo, Color color, int lado) {
+        return new Icon() {
+            @Override
+            public void paintIcon(Component c, Graphics g, int x, int y) {
+                Graphics2D g2 = (Graphics2D) g.create();
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.translate(x, y);
+                g2.scale(lado, lado);
+                g2.setColor(color);
+                g2.setStroke(new BasicStroke(0.08f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                switch (tipo) {
+                    case "ATACADO":
+                        escudoRoto(g2);
+                        break;
+                    case "ESTRUCTURA_PERDIDA":
+                        alerta(g2);
+                        break;
+                    case "ESTRUCTURA_DESTRUIDA":
+                        diana(g2);
+                        break;
+                    case "RADAR_DETECTA":
+                        radar(g2, color);
+                        break;
+                    case "FIN":
+                        bandera(g2);
+                        break;
+                    default:
+                        reloj(g2);   //TURNO y cualquier otro
+                }
+                g2.dispose();
+            }
+
+            @Override
+            public int getIconWidth() {
+                return lado;
+            }
+
+            @Override
+            public int getIconHeight() {
+                return lado;
+            }
+        };
+    }
+
+    // un escudo con una grieta: te atacaron
+    private static void escudoRoto(Graphics2D g) {
+        GeneralPath escudo = new GeneralPath();
+        escudo.moveTo(0.50, 0.08);
+        escudo.lineTo(0.84, 0.20);
+        escudo.curveTo(0.84, 0.58, 0.70, 0.80, 0.50, 0.92);
+        escudo.curveTo(0.30, 0.80, 0.16, 0.58, 0.16, 0.20);
+        escudo.closePath();
+        g.draw(escudo);
+        GeneralPath grieta = new GeneralPath();
+        grieta.moveTo(0.52, 0.20);
+        grieta.lineTo(0.42, 0.44);
+        grieta.lineTo(0.58, 0.56);
+        grieta.lineTo(0.48, 0.80);
+        g.draw(grieta);
+    }
+
+    // un triángulo con "!": perdiste algo
+    private static void alerta(Graphics2D g) {
+        g.draw(triangulo(0.50, 0.10, 0.92, 0.86, 0.08, 0.86));
+        g.draw(new Line2D.Double(0.50, 0.36, 0.50, 0.60));
+        g.fill(new Ellipse2D.Double(0.45, 0.68, 0.10, 0.10));
+    }
+
+    // una diana: destruiste algo
+    private static void diana(Graphics2D g) {
+        g.draw(new Ellipse2D.Double(0.14, 0.14, 0.72, 0.72));
+        g.draw(new Ellipse2D.Double(0.32, 0.32, 0.36, 0.36));
+        g.fill(new Ellipse2D.Double(0.44, 0.44, 0.12, 0.12));
+        g.draw(new Line2D.Double(0.50, 0.02, 0.50, 0.20));
+        g.draw(new Line2D.Double(0.50, 0.80, 0.50, 0.98));
+        g.draw(new Line2D.Double(0.02, 0.50, 0.20, 0.50));
+        g.draw(new Line2D.Double(0.80, 0.50, 0.98, 0.50));
+    }
+
+    // un reloj: cambio de turno
+    private static void reloj(Graphics2D g) {
+        g.draw(new Ellipse2D.Double(0.12, 0.12, 0.76, 0.76));
+        g.draw(new Line2D.Double(0.50, 0.50, 0.50, 0.26));
+        g.draw(new Line2D.Double(0.50, 0.50, 0.68, 0.58));
+    }
+
+    // una bandera: fin de la partida
+    private static void bandera(Graphics2D g) {
+        g.draw(new Line2D.Double(0.24, 0.10, 0.24, 0.92));
+        GeneralPath tela = new GeneralPath();
+        tela.moveTo(0.24, 0.12);
+        tela.quadTo(0.50, 0.04, 0.80, 0.16);
+        tela.lineTo(0.80, 0.50);
+        tela.quadTo(0.50, 0.38, 0.24, 0.48);
+        tela.closePath();
+        g.fill(tela);
     }
 
     // ===================== las estructuras =====================
@@ -231,7 +337,7 @@ public final class Iconos {
 
     // el dron cayó y no había nada: un círculo tachado
     private static void nada(Graphics2D g) {
-        g.setColor(Color.WHITE);
+        g.setColor(Tema.TEXTO_SUAVE);
         g.setStroke(new BasicStroke(0.08f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
         g.draw(new Ellipse2D.Double(0.26, 0.26, 0.48, 0.48));
         g.draw(new Line2D.Double(0.33, 0.67, 0.67, 0.33));

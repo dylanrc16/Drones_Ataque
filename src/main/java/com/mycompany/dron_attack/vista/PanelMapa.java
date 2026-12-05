@@ -140,10 +140,9 @@ public abstract class PanelMapa extends JPanel implements ObservadorEstado {
             int lado = celda - SEPARACION;
             Iconos.dibujarCelda(g2, simbolo, px, py, lado);
             if (resaltada) {
-                int arco = Math.max(4, lado / 5);
-                g2.setColor(Tema.AMARILLO);
+                g2.setColor(Tema.ALERTA);
                 g2.setStroke(new BasicStroke(3f));
-                g2.drawRoundRect(px + 1, py + 1, lado - 2, lado - 2, arco, arco);
+                g2.drawRect(px + 1, py + 1, lado - 3, lado - 3);
             }
         }
 

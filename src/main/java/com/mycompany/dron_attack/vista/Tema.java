@@ -25,33 +25,38 @@ import javax.swing.border.TitledBorder;
  * @author dylnr
  */
 public final class Tema {
+    // Estilo militar: fondo gris oliva, el verde solo como acento y un color por estructura
+    // para que se distingan de un vistazo. Alertas en naranja, esquinas rectas.
+
     // fondos
-    public static final Color FONDO = new Color(18, 24, 38);
-    public static final Color PANEL = new Color(28, 36, 54);
-    public static final Color BORDE = new Color(55, 68, 96);
+    public static final Color FONDO = new Color(22, 25, 22);
+    public static final Color PANEL = new Color(28, 32, 28);
+    public static final Color BORDE = new Color(54, 60, 54);
 
     // textos
-    public static final Color TEXTO = new Color(228, 233, 242);
-    public static final Color TEXTO_SUAVE = new Color(140, 152, 175);
+    public static final Color TEXTO = new Color(220, 222, 212);       //color hueso
+    public static final Color TEXTO_SUAVE = new Color(140, 148, 132);
 
     // colores con significado
-    public static final Color ACENTO = new Color(64, 156, 255);
-    public static final Color VERDE = new Color(46, 204, 113);
-    public static final Color ROJO = new Color(231, 76, 60);
-    public static final Color AMARILLO = new Color(241, 196, 15);
+    public static final Color ACENTO = new Color(143, 184, 106);    //verde oliva militar
+    public static final Color VERDE = new Color(143, 184, 106);     //algo bueno: tu turno, destruiste algo
+    public static final Color ALERTA = new Color(222, 132, 52);     //algo malo: te atacaron, perdiste algo
+    public static final Color AMARILLO = new Color(226, 196, 80);   //score y fin de la partida
+
+    // un color por estructura (el dibujo y el borde de su celda)
+    public static final Color CUARTEL = new Color(205, 180, 120);   //caqui
+    public static final Color RADAR = new Color(94, 192, 204);      //cian
+    public static final Color TORRE = new Color(140, 156, 236);     //azul acero
+    public static final Color DEPOSITO = new Color(220, 106, 80);   //rojo ladrillo
 
     // celdas de los mapas
-    public static final Color CELDA_VACIA = new Color(42, 54, 80);
-    public static final Color CELDA_OCULTA = new Color(70, 76, 90);
-    public static final Color CELDA_AGUA = new Color(52, 120, 190);
-    public static final Color CELDA_RUINA = new Color(84, 38, 34);   //estructura destruida
-    public static final Color CUARTEL = new Color(230, 126, 34);
-    public static final Color RADAR = new Color(39, 174, 96);
-    public static final Color TORRE = new Color(142, 68, 173);
-    public static final Color DEPOSITO = new Color(241, 196, 15);
+    public static final Color CELDA_VACIA = new Color(35, 39, 35);
+    public static final Color CELDA_OCULTA = new Color(27, 30, 28);    //la niebla: casi del color del fondo
+    public static final Color CELDA_AGUA = new Color(40, 44, 40);
+    public static final Color CELDA_RUINA = new Color(58, 30, 20);
 
-    // letras
-    private static final String FAMILIA = "Segoe UI";   //si no existe, Java usa la letra por defecto
+    // letras: de ancho fijo, como una pantalla de radar
+    private static final String FAMILIA = "Consolas";   //si no existe, Java usa la letra por defecto
     public static final Font NORMAL = new Font(FAMILIA, Font.PLAIN, 14);
     public static final Font NEGRITA = new Font(FAMILIA, Font.BOLD, 14);
     public static final Font PEQUENA = new Font(FAMILIA, Font.PLAIN, 12);
@@ -61,24 +66,48 @@ public final class Tema {
     private Tema() {
     }
 
-    // el color de fondo de cada símbolo de los mapas
-    public static Color colorCelda(char simbolo) {
-        if (VistaJugador.esDestruida(simbolo)) return CELDA_RUINA;
+    // el color propio de cada estructura (null si el símbolo no es una estructura activa)
+    public static Color colorEstructura(char simbolo) {
         switch (simbolo) {
-            case VistaJugador.OCULTA: return CELDA_OCULTA;
-            case VistaJugador.VACIA: return CELDA_VACIA;
-            case VistaJugador.AGUA: return CELDA_AGUA;
             case 'C': return CUARTEL;
             case 'R': return RADAR;
             case 'T': return TORRE;
             case 'D': return DEPOSITO;
+            default: return null;
+        }
+    }
+
+    // el color de fondo de cada símbolo de los mapas
+    public static Color colorCelda(char simbolo) {
+        if (VistaJugador.esDestruida(simbolo)) return CELDA_RUINA;
+        Color estructura = colorEstructura(simbolo);
+        if (estructura != null) return mezclar(estructura, CELDA_VACIA, 0.22);   //un tono oscuro de su color
+        switch (simbolo) {
+            case VistaJugador.OCULTA: return CELDA_OCULTA;
+            case VistaJugador.VACIA: return CELDA_VACIA;
+            case VistaJugador.AGUA: return CELDA_AGUA;
             default: return Color.LIGHT_GRAY;
         }
     }
 
-    // un borde con título, del color del tema
+    // el color del borde de cada celda (cada estructura activa resalta con su color)
+    public static Color bordeCelda(char simbolo) {
+        if (VistaJugador.esDestruida(simbolo)) return ALERTA.darker();
+        Color estructura = colorEstructura(simbolo);
+        return estructura != null ? estructura : BORDE;
+    }
+
+    // mezcla dos colores: proporcion = cuánto del primero (0 a 1)
+    private static Color mezclar(Color a, Color b, double proporcion) {
+        return new Color(
+                (int) Math.round(a.getRed() * proporcion + b.getRed() * (1 - proporcion)),
+                (int) Math.round(a.getGreen() * proporcion + b.getGreen() * (1 - proporcion)),
+                (int) Math.round(a.getBlue() * proporcion + b.getBlue() * (1 - proporcion)));
+    }
+
+    // un borde con título (en mayúsculas), del color del tema
     public static Border borde(String titulo) {
-        TitledBorder t = BorderFactory.createTitledBorder(BorderFactory.createLineBorder(BORDE), titulo);
+        TitledBorder t = BorderFactory.createTitledBorder(BorderFactory.createLineBorder(BORDE), titulo.toUpperCase());
         t.setTitleColor(TEXTO_SUAVE);
         t.setTitleFont(NEGRITA);
         return BorderFactory.createCompoundBorder(
@@ -130,7 +159,7 @@ public final class Tema {
             Graphics2D g2 = (Graphics2D) g.create();
             g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g2.setColor(thumbColor);
-            g2.fillRoundRect(r.x + 2, r.y + 2, r.width - 4, r.height - 4, 8, 8);
+            g2.fillRect(r.x + 2, r.y + 2, r.width - 4, r.height - 4);
             g2.dispose();
         }
     }

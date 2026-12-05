@@ -36,7 +36,7 @@ public class PanelEstado extends JPanel implements ObservadorEstado {
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 
         int max = GameConfig.getInstance().getEnergiaMaxima();
-        barraEnergia.setColor(Tema.AMARILLO.darker());
+        barraEnergia.setColor(Tema.ACENTO.darker());
         barraEnergia.setValores(0, max, "Energía: -");
         add(fila(titulo("Energía"), barraEnergia));
 
@@ -75,7 +75,7 @@ public class PanelEstado extends JPanel implements ObservadorEstado {
         String texto = poder == 0 ? "0  (daño reducido)"
                 : poder == 1 ? "1 / " + v.getTopePoder() + "  (normal)"
                 : poder + " / " + v.getTopePoder() + "  (más daño)";
-        barraPoder.setColor(poder == 0 ? Tema.ROJO : poder == 1 ? Tema.ACENTO : Tema.VERDE);
+        barraPoder.setColor(poder == 0 ? Tema.ALERTA : poder == 1 ? Tema.TEXTO_SUAVE.darker() : Tema.ACENTO.darker());
         barraPoder.setValores(Math.max(poder, 0), v.getTopePoder(), texto);
     }
 
@@ -101,7 +101,7 @@ public class PanelEstado extends JPanel implements ObservadorEstado {
         char simbolo = cantidad > 0 ? letra : VistaJugador.destruida(letra);
         JLabel l = new JLabel(String.valueOf(cantidad), Iconos.icono(simbolo, 26), JLabel.LEFT);
         l.setIconTextGap(4);
-        l.setForeground(cantidad > 0 ? Tema.TEXTO : Tema.ROJO);
+        l.setForeground(cantidad > 0 ? Tema.TEXTO : Tema.ALERTA);
         l.setFont(Tema.GRANDE.deriveFont(16f));
         l.setToolTipText(nombre);
         l.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
@@ -131,7 +131,7 @@ public class PanelEstado extends JPanel implements ObservadorEstado {
     }
 
     private static JLabel titulo(String texto) {
-        JLabel l = new JLabel(texto);
+        JLabel l = new JLabel(texto.toUpperCase());
         l.setFont(Tema.PEQUENA);
         l.setForeground(Tema.TEXTO_SUAVE);
         return l;

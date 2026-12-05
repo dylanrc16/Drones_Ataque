@@ -31,6 +31,9 @@ public class PanelLeyenda extends JPanel {
         l.setIconTextGap(5);
         l.setFont(Tema.PEQUENA);
         l.setForeground(Tema.TEXTO_SUAVE);
+        //unos px de más: con la letra Consolas Java calcula el ancho un poco corto y cortaba el texto
+        java.awt.Dimension d = l.getPreferredSize();
+        l.setPreferredSize(new java.awt.Dimension(d.width + 10, d.height));
         add(l);
     }
 }
