@@ -354,6 +354,11 @@ public class Partida {
         int ox = x == null ? 0 : x;
         int oy = y == null ? 0 : y;
         List<Coordenada> celdas = drone.getCeldasAfectadas(ox, oy, mapaRival);
+        //el radar avisa ANTES que los impactos: primero se detecta el dron, después cae
+        if (radarRival) {
+            String hacia = drone.usaObjetivo() ? "hacia (" + x + "," + y + ")" : "hacia celdas al azar";
+            evento(rival, "RADAR_DETECTA", "Tu radar detecta un dron enemigo: " + drone.getNombre() + " " + hacia + ".");
+        }
         String destruidas = "";
         for (Coordenada c : celdas) {
             ResultadoImpacto resultado = mapaRival.recibirImpacto(c.getX(), c.getY());
@@ -378,10 +383,6 @@ public class Partida {
         texto += destruidas.isEmpty() ? "No destruyó nada." : "Destruyó: " + destruidas + ".";
         texto += " Energía: " + j.getEnergia() + ". Drones este turno: " + j.getDronesEsteTurno() + "/" + maxDrones + ".";
         avisar(j, texto);
-        if (radarRival) {
-            String hacia = drone.usaObjetivo() ? "hacia (" + x + "," + y + ")" : "hacia celdas al azar";
-            evento(rival, "RADAR_DETECTA", "Tu radar detecta un dron enemigo: " + drone.getNombre() + " " + hacia + ".");
-        }
         evento(rival, "ATACADO", "Te atacaron con " + drone.getNombre() + " en " + lista(celdas) + ".");
         if (mapaRival.todoDestruido()) {
             terminar(j, j.getNombre() + " destruyó todas las estructuras de " + rival.getNombre() + ".");
@@ -514,7 +515,9 @@ public class Partida {
         }
         turno = (turno + 1) % jugadores.size();
         Jugador nuevo = jugadores.get(turno);
-        nuevo.recargar();
+        //el primer turno de cada uno empieza con la energía inicial (los dos parejos);
+        //desde su segundo turno se recarga. turnosJugados == 1: el segundo todavía no ha jugado
+        if (turnosJugados > 1) nuevo.recargar();
         nuevo.reiniciarDrones();
         evento(nuevo, "TURNO", "Es tu turno (" + segundos() + " s). Energía: " + nuevo.getEnergia());
         Jugador otro = getRival(nuevo);

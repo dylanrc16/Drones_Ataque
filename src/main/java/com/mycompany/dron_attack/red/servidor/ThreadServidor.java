@@ -101,6 +101,8 @@ public class ThreadServidor extends Thread {
             registrar(msg);
         } else if (jugador == null) {
             //sin NOMBRE primero no se acepta nada más
+        } else if (!chatServer.getPartida().getJugadores().contains(jugador)) {
+            //su partida ya terminó (FIN) y la conexión se está cerrando: no debe tocar la partida nueva
         } else if (msg.tipo.equals("CHAT")) {
             chat(msg);
         } else if (msg.tipo.equals("PLACE")) {

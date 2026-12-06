@@ -9,7 +9,7 @@ public enum TipoEstructura {
     CUARTEL('C', "cuartel"),     // sin cuartel no se pueden enviar drones
     RADAR('R', "radar"),         // sin radar no se puede hacer scan
     TORRE('T', "torre"),         // torre de comunicación: necesaria para el sniper
-    DEPOSITO('D', "deposito");   // depósito de armas: baja el costo de los drones
+    DEPOSITO('D', "deposito");   // depósito de armas: sube el poder de los drones
 
     private final char letra;      // cómo se dibuja en el mapa
     private final String comando;  // cómo se escribe en el comando place

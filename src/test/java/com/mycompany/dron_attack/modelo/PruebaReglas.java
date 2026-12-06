@@ -135,10 +135,12 @@ public class PruebaReglas {
         revisar("en batalla no se puede colocar otra cosa", beto.getMapa().getCelda(3, 3).estaVacia());
         partida.colocar(beto, "cuartel", 0, 0);   //sobre la ruina
         revisar("Beto reconstruyó el cuartel en (0,0)", beto.puedeEnviar() && beto.getMapa().getCelda(0, 0).tieneEstructuraActiva());
-        revisar("le costó 40 (60 -> 20)", beto.getEnergia() == 20);
+        revisar("le costó 40 (40 -> 0)", beto.getEnergia() == 0);
         revisar("Ana ya no ve (0,0): vuelve la niebla", partida.vistaPara(ana).getMapaEnemigo()[0][0] == VistaJugador.OCULTA);
         partida.colocar(beto, "cuartel", 4, 4);
-        revisar("con un cuartel activo no se reconstruye otro", beto.getMapa().getCelda(4, 4).estaVacia() && beto.getEnergia() == 20);
+        revisar("con un cuartel activo no se reconstruye otro", beto.getMapa().getCelda(4, 4).estaVacia() && beto.getEnergia() == 0);
+        partida.pasar(beto);   //Beto quedó sin energía: pasan los dos y Beto recarga (0 + 30)
+        partida.pasar(ana);
         partida.enviar(beto, "bomb", 9, 9, null);   //depósito de Ana
         revisar("Ana: aviso de que su poder baja a 0", eventos.hay("Ana", "ESTRUCTURA_PERDIDA", "el poder de tus drones baja a 0"));
         revisar("el poder de Ana es 0", ana.getPoder() == 0);

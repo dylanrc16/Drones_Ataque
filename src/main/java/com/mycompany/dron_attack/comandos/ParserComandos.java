@@ -62,6 +62,8 @@ public class ParserComandos {
                 return conectado() ? new ComandoSurrender(cliente) : null;
             case "status":
                 return new ComandoStatus(estado, salida);
+            case "move":
+                return parsearMove(resto);
             default:
                 salida.escribir("Comando desconocido: " + nombre + ". Escriba help para ver los comandos.");
                 return null;
@@ -137,6 +139,18 @@ public class ParserComandos {
         return new ComandoScan(cliente, x, y);
     }
 
+    //move <droneId> <x> <y>
+    private Comando parsearMove(String resto) {
+        String[] d = datos(resto);
+        Integer x = d.length == 3 ? entero(d[1]) : null;
+        Integer y = d.length == 3 ? entero(d[2]) : null;
+        if (x == null || y == null) {
+            salida.escribir("Uso: move <droneId> <x> <y>");
+            return null;
+        }
+        return new ComandoMove(d[0], x, y, salida);
+    }
+
     //send <tipo> <x> <y> [direccion]   o   send multishot
     private Comando parsearSend(String resto) {
         String[] d = datos(resto);
@@ -177,8 +191,15 @@ public class ParserComandos {
                 }
                 direccion = d[3].toLowerCase();
             }
+        } else if (d.length == 3) {
+            //el enunciado usa send <tipo> x y para todos: se aceptan, pero este dron elige sus celdas al azar
+            if (entero(d[1]) == null || entero(d[2]) == null) {
+                salida.escribir(uso);
+                return null;
+            }
+            salida.escribir("El " + tipo + " elige sus celdas al azar: no usa x y.");
         } else if (d.length != 1) {
-            salida.escribir("El " + tipo + " elige sus celdas al azar: escriba solo send " + tipo);
+            salida.escribir("Uso: send " + tipo + "   o   send " + tipo + " <x> <y>   (elige sus celdas al azar)");
             return null;
         }
         if (!conectado()) return null;

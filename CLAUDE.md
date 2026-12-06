@@ -127,7 +127,7 @@ Servidor → Cliente:
   Si se llega a `maxTurnos` (60, sumando los dos), gana el de más score; con el mismo score, empate.
   Al terminar, cada uno ve la base completa del rival, el servidor manda `FIN` y desconecta a los
   dos, y crea una `Partida` nueva (el servidor sigue abierto para otra partida).
-- `move droneId x y` aparece en Command, pero no se define cómo funciona. Supuesto: queda fuera.
+- `move droneId x y` aparece en Command, pero no se define cómo funciona. Supuesto: los drones atacan al enviarse, así que `ComandoMove` (solo en el cliente) valida el formato y explica que no hay drones que mover.
 - La torre es necesaria para "drones de largo alcance". Supuesto: solo para el Sniper.
 - Sniper: parte de (x,y) y avanza hasta 6 celdas en la dirección; golpea la PRIMERA estructura
   activa que encuentra (si no hay, la última celda). Si falla (20 %), se desvía a una vecina al azar.
@@ -142,6 +142,9 @@ Servidor → Cliente:
 - ¿Cuánto mide cada estructura? Supuesto: 1 celda. Tope de estructuras por jugador: `maxEstructuras` (8).
 - Coordenadas: `x` = columna, `y` = fila, empezando en 0.
 - Energía: se acumula entre turnos (+`energiaPorTurno`) hasta `energiaMaxima`. Inicial 40, +30, tope 60.
+  El primer turno de cada jugador empieza con la inicial (los dos parejos); se recarga desde el segundo.
+- Multishot: acepta `send multishot` y también `send multishot x y` (el formato del enunciado); las x y no se usan.
+- Sniper: el paso 0 es la celda de salida; avanza hasta `alcanceSniper` (6) celdas más allá.
 
 ## Plan
 1. [x] Estructura inicial: paquetes, `.gitignore`, Java 17.

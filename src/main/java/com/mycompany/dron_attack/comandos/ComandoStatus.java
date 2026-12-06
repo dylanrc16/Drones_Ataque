@@ -52,7 +52,7 @@ public class ComandoStatus implements Comando {
         for (int i = 0; i < propio.length; i++) {
             salida.escribir(rellenar(propio[i], ancho) + enemigo[i]);
         }
-        salida.escribir("C cuartel  R radar  T torre  D deposito  X destruida  * agua  . vacía  ? oculta");
+        salida.escribir("C cuartel  R radar  T torre  D deposito  X destruida  o agua  . vacía  ? oculta");
     }
 
     private String rellenar(String texto, int ancho) {

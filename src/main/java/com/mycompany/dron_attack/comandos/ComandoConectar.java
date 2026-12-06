@@ -22,14 +22,22 @@ public class ComandoConectar implements Comando {
         this.salida = salida;
     }
 
+    //conectar puede tardar hasta 3 s (IP mala): se hace en otro hilo para que la ventana no se congele.
+    //synchronized (cliente): si se escribe connect dos veces seguidas, el segundo espera y ve que ya está conectado
     @Override
     public void ejecutar() {
         salida.escribir("Conectando con " + ip + "...");
-        if (cliente.conectarCliente(ip, nombre)) {
-            //todavía puede rechazarlo (nombre repetido, partida llena): la confirmación es el "Bienvenido"
-            salida.escribir("Conexión abierta. Presentándose como " + nombre + "...");
-        } else {
-            salida.escribir("No se pudo conectar con " + ip + ". Revise la IP y que el servidor esté corriendo.");
-        }
+        new Thread(() -> {
+            synchronized (cliente) {
+                if (cliente.isConectado()) {
+                    salida.escribir("Ya está conectado.");
+                } else if (cliente.conectarCliente(ip, nombre)) {
+                    //todavía puede rechazarlo (nombre repetido, partida llena): la confirmación es el "Bienvenido"
+                    salida.escribir("Conexión abierta. Presentándose como " + nombre + "...");
+                } else {
+                    salida.escribir("No se pudo conectar con " + ip + ". Revise la IP y que el servidor esté corriendo.");
+                }
+            }
+        }, "conectar").start();
     }
 }

@@ -356,6 +356,7 @@ package comandos {
   class ComandoScan
   class ComandoPass
   class ComandoSurrender
+  class ComandoMove
 }
 
 ' ============================================================ vista
@@ -469,6 +470,7 @@ Comando <|.. ComandoSend
 Comando <|.. ComandoScan
 Comando <|.. ComandoPass
 Comando <|.. ComandoSurrender
+Comando <|.. ComandoMove
 ParserComandos ..> Comando : <<crea>>
 ParserComandos --> Cliente
 ParserComandos --> Salida

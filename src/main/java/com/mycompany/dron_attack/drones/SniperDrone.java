@@ -66,7 +66,8 @@ public class SniperDrone extends Drone implements LargoAlcance {
         //recorrer la línea hasta encontrar una estructura activa o salirse del alcance/mapa
         int impactoX = x;
         int impactoY = y;
-        for (int paso = 0; paso < alcance; paso++) {
+        //paso 0 = la celda de salida; avanza hasta "alcance" celdas más allá de ella
+        for (int paso = 0; paso <= alcance; paso++) {
             int cx = x + dir.getDx() * paso;
             int cy = y + dir.getDy() * paso;
             if (!mapaEnemigo.dentro(cx, cy)) break;

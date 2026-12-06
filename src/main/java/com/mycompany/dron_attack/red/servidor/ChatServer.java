@@ -127,9 +127,11 @@ public class ChatServer implements EscuchaPartida {
         }
         Jugador jugador = ts.getJugador();
         if (jugador != null) {
+            //si la partida ya terminó (FIN), el jugador ya no está en la actual: no hay nada que avisar
+            boolean seguiaJugando = partida.getJugadores().contains(jugador);
             partida.quitarJugador(jugador);   //fuera del synchronized (orden de candados)
             log(jugador.getNombre() + " se desconectó");
-            if (rival != null) {
+            if (seguiaJugando && rival != null) {
                 rival.avisar(jugador.getNombre() + " se desconectó");
             }
         }

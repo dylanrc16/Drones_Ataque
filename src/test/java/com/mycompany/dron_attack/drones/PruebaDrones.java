@@ -65,7 +65,7 @@ public class PruebaDrones {
         revisar("sin estructuras: última celda del alcance (0,5)->(0,0)", es(sniper.getCeldasAfectadas(0, 5, conRadar), 0, 0));
         sniper.setDireccion(Direccion.DERECHA);
         revisar("se corta en el borde: (8,1) -> (9,1)", es(sniper.getCeldasAfectadas(8, 1, conRadar), 9, 1));
-        revisar("alcance 6: (0,1) -> (5,1)", es(sniper.getCeldasAfectadas(0, 1, conRadar), 5, 1));
+        revisar("alcance 6: (0,1) -> (6,1)", es(sniper.getCeldasAfectadas(0, 1, conRadar), 6, 1));
         sniper.setDireccion(null);
         revisar("sin dirección: una al azar (1 celda)", sniper.getCeldasAfectadas(4, 4, conRadar).size() == 1);
 

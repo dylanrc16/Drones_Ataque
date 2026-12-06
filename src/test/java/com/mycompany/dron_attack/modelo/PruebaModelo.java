@@ -87,7 +87,7 @@ public class PruebaModelo {
         partida.iniciarBatalla();
         revisar("empieza Beto", partida.esSuTurno(beto) && !partida.esSuTurno(carlos));
         partida.cambiarTurno();
-        revisar("turno de Carlos y se recargó (40+30=60)", partida.esSuTurno(carlos) && carlos.getEnergia() == 60);
+        revisar("turno de Carlos: su primer turno empieza con la inicial (40)", partida.esSuTurno(carlos) && carlos.getEnergia() == 40);
         partida.cambiarTurno();
         revisar("vuelve a Beto", partida.esSuTurno(beto));
         partida.quitarJugador(carlos);
