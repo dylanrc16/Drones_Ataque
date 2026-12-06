@@ -117,6 +117,18 @@ public class PanelEncabezado extends JPanel implements ObservadorEstado {
         lblFase.setText("Fin: " + motivo);
     }
 
+    //sin conexión: se detiene el tiempo y se dice claramente (si ya hay resultado del FIN, se deja)
+    @Override
+    public void desconectado() {
+        enBatalla = false;
+        reloj.stop();
+        barraTiempo.setVisible(false);
+        if (terminada) return;
+        lblTurno.setText("[ DESCONECTADO ]");
+        lblTurno.setForeground(Tema.ALERTA);
+        lblFase.setText("Sin conexión. Escriba: connect <ip> <nombre>");
+    }
+
     //cada cambio de turno reinicia la cuenta regresiva
     @Override
     public void eventoRecibido(String tipo, String texto) {

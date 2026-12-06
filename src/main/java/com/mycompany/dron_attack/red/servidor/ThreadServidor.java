@@ -1,5 +1,6 @@
 package com.mycompany.dron_attack.red.servidor;
 
+import com.mycompany.dron_attack.config.GameConfig;
 import com.mycompany.dron_attack.modelo.Jugador;
 import com.mycompany.dron_attack.red.models.Mensaje;
 import java.io.IOException;
@@ -146,11 +147,13 @@ public class ThreadServidor extends Thread {
     private void registrar(Mensaje msg) {
         if (jugador != null) return;   //ya estaba registrado
         String nombrePedido = param(msg, 0);
-        if (vacio(nombrePedido)) {
-            rechazar("Escriba un nombre.");
+        nombrePedido = nombrePedido == null ? null : nombrePedido.trim();
+        //el servidor valida aunque el cliente ya lo haya hecho: alguien podría usar otro cliente
+        String problema = GameConfig.problemaNombre(nombrePedido);
+        if (problema != null) {
+            rechazar(problema);
             return;
         }
-        nombrePedido = nombrePedido.trim();
 
         String motivo = chatServer.registrar(this, nombrePedido);
         if (motivo != null) {
@@ -192,6 +195,9 @@ public class ThreadServidor extends Thread {
     private void chat(Mensaje msg) {
         String texto = param(msg, 0);
         if (vacio(texto)) return;
+        if (texto.length() > GameConfig.MAX_LARGO_CHAT) {
+            texto = texto.substring(0, GameConfig.MAX_LARGO_CHAT);   //el cliente ya avisa; esto es por si acaso
+        }
         ThreadServidor rival = chatServer.otroJugador(this);
         if (rival == null) {
             avisar("Todavía no hay rival conectado: nadie recibió el mensaje.");

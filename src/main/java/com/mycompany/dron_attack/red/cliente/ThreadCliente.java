@@ -63,6 +63,7 @@ public class ThreadCliente extends Thread {
                     escucha.mostrarMensaje(finRecibido
                             ? "[Servidor] Desconectado. Para jugar otra partida: connect <ip> <nombre>"
                             : "[Servidor] Se perdió la conexión");
+                    escucha.desconectado();
                 }
             } catch (ClassNotFoundException ex) {
                 System.out.println("Llegó un objeto desconocido: " + ex.getMessage());

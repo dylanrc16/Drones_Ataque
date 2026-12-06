@@ -1,5 +1,6 @@
 package com.mycompany.dron_attack.comandos;
 
+import com.mycompany.dron_attack.config.GameConfig;
 import com.mycompany.dron_attack.drones.CreadorDrone;
 import com.mycompany.dron_attack.drones.Direccion;
 import com.mycompany.dron_attack.drones.Drone;
@@ -103,12 +104,21 @@ public class ParserComandos {
             salida.escribir("Ya está conectado.");
             return null;
         }
+        String problema = GameConfig.problemaNombre(d[1]);
+        if (problema != null) {
+            salida.escribir(problema);
+            return null;
+        }
         return new ComandoConectar(cliente, d[0], d[1], salida);
     }
 
     private Comando parsearChat(String texto) {
         if (texto.isEmpty()) {
             salida.escribir("Uso: chat <texto>");
+            return null;
+        }
+        if (texto.length() > GameConfig.MAX_LARGO_CHAT) {
+            salida.escribir("El mensaje es muy largo: " + texto.length() + " caracteres (máximo " + GameConfig.MAX_LARGO_CHAT + ").");
             return null;
         }
         if (!conectado()) return null;

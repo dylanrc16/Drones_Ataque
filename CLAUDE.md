@@ -145,6 +145,11 @@ Servidor → Cliente:
   El primer turno de cada jugador empieza con la inicial (los dos parejos); se recarga desde el segundo.
 - Multishot: acepta `send multishot` y también `send multishot x y` (el formato del enunciado); las x y no se usan.
 - Sniper: el paso 0 es la celda de salida; avanza hasta `alcanceSniper` (6) celdas más allá.
+- Nombres: de 1 a 15 caracteres, solo letras, números, `_` y `-` (`GameConfig.problemaNombre`); los valida el
+  cliente y también el servidor (RECHAZO con el motivo). Así un nombre no se dibuja como HTML en la ventana.
+- Chat: máximo 200 caracteres (`GameConfig.MAX_LARGO_CHAT`): el cliente avisa y el servidor recorta por si acaso.
+- Si se pierde la conexión, el encabezado muestra `[ DESCONECTADO ]` y detiene el tiempo
+  (`EscuchaCliente.desconectado` -> `ObservadorEstado.desconectado`); tras un FIN se deja el resultado.
 
 ## Plan
 1. [x] Estructura inicial: paquetes, `.gitignore`, Java 17.

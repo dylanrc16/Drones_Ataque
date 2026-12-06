@@ -23,4 +23,8 @@ public interface ObservadorEstado {
     // terminó la partida: ganador ("" = empate) y por qué. default: el panel que no lo necesita no lo implementa
     default void finPartida(String ganador, String motivo) {
     }
+
+    // se cerró la conexión con el servidor. default: el panel que no lo necesita no lo implementa
+    default void desconectado() {
+    }
 }

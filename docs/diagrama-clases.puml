@@ -43,6 +43,9 @@ package config {
     - GameConfig()
     + {static} getInstance() : GameConfig  {synchronized}
     - cargar(ruta : String) : void
+    + {static} MAX_LARGO_NOMBRE : int = 15
+    + {static} MAX_LARGO_CHAT : int = 200
+    + {static} problemaNombre(nombre : String) : String
     + getXxx() : (un getter por valor)
   }
 }
@@ -325,6 +328,7 @@ package red {
       + mostrarEvento(tipo : String, texto : String) : void
       + conexionRechazada(motivo : String) : void
       + finPartida(ganador : String, motivo : String) : void
+      + desconectado() : void
     }
   }
 }
@@ -375,11 +379,13 @@ package vista {
     + setVista(v : VistaJugador) : void
     + notificarEvento(tipo : String, texto : String) : void
     + notificarFin(ganador : String, motivo : String) : void
+    + notificarDesconexion() : void
   }
   interface ObservadorEstado <<Observer>> {
     + actualizar(v : VistaJugador) : void
     + eventoRecibido(tipo : String, texto : String) : void
     + finPartida(ganador : String, motivo : String) : void
+    + desconectado() : void
   }
   class PanelEncabezado
   class PanelEstado

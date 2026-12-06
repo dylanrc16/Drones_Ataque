@@ -18,6 +18,10 @@ import java.util.Properties;
 public class GameConfig {
     public static final String ARCHIVO = "dronattack.properties";
 
+    //reglas fijas (no se configuran): las revisan el cliente y también el servidor
+    public static final int MAX_LARGO_NOMBRE = 15;
+    public static final int MAX_LARGO_CHAT = 200;
+
     private static GameConfig instancia;
 
     private int tamanoMapa = 10;
@@ -138,5 +142,20 @@ public class GameConfig {
     public int getMaxTurnos() { return maxTurnos; }
 
     //de dónde salieron los valores (para mostrarlo al arrancar el servidor)
+    /**
+     * null si el nombre sirve; si no, el motivo. Solo letras, números, _ y -
+     * (sin espacios ni símbolos como < >: así un nombre no se dibuja como HTML en la ventana).
+     */
+    public static String problemaNombre(String nombre) {
+        if (nombre == null || nombre.isEmpty()) return "Escriba un nombre.";
+        if (nombre.length() > MAX_LARGO_NOMBRE) {
+            return "El nombre puede tener hasta " + MAX_LARGO_NOMBRE + " caracteres.";
+        }
+        if (!nombre.matches("[\\p{L}\\p{N}_-]+")) {
+            return "El nombre solo puede tener letras, números, _ y -.";
+        }
+        return null;
+    }
+
     public String getOrigen() { return origen; }
 }

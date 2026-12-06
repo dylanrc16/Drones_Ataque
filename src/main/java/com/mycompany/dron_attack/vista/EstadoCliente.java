@@ -48,6 +48,13 @@ public class EstadoCliente {
         }
     }
 
+    //se cerró la conexión con el servidor: se avisa a todos
+    public void notificarDesconexion() {
+        for (ObservadorEstado o : observadores) {
+            o.desconectado();
+        }
+    }
+
     //llegó un evento del servidor: se avisa a todos
     public void notificarEvento(String tipo, String texto) {
         for (ObservadorEstado o : observadores) {

@@ -232,6 +232,12 @@ public class VentanaJuego extends JFrame implements Salida, EscuchaCliente {
         SwingUtilities.invokeLater(() -> estado.notificarFin(ganador, motivo));
     }
 
+    //se cerró la conexión: los paneles dejan de mostrar el turno y el tiempo como si siguiera la partida
+    @Override
+    public void desconectado() {
+        SwingUtilities.invokeLater(() -> estado.notificarDesconexion());
+    }
+
     @Override
     public void conexionRechazada(String motivo) {
         cliente.cerrar();
